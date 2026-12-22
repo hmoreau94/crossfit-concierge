@@ -7,9 +7,9 @@
 
   let holiday = $state(false);
 
-  const PILL: Record<string, [string, string]> = {
-    booked: ["ok", "✓ Booked"], would_book: ["ok", "✓ Will book"], waitlist: ["wl", "⏳ Waitlist"], would_waitlist: ["wl", "⏳ Will waitlist"],
-    skipped: ["skip", "⊘ Skipped"], closed: ["skip", "⊘ Gym closed"], paused: ["skip", "⏸ Paused"],
+  const PILL: Record<string, [string, string, string]> = {
+    booked: ["ok", "✓", "Booked"], would_book: ["ok", "✓", "Will book"], waitlist: ["wl", "⏳", "Waitlist"], would_waitlist: ["wl", "⏳", "Will waitlist"],
+    skipped: ["skip", "⊘", "Skipped"], closed: ["skip", "⊘", "Gym closed"], paused: ["skip", "⏸", "Paused"],
   };
 
   const rows = $derived((app.week?.days ?? []).flatMap((d) => d.entries.map((e) => ({ d, e }))));
@@ -32,9 +32,9 @@
   <div class="card empty"><b>Loading…</b></div>
 {:else}
   <div class="card hero">
-    <div class="ring">
+    <div class="ring" role="img" aria-label="{good} of {rows.length} classes booked or planned">
       <svg width="84" height="84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="{rows.length ? (226.2 * good) / rows.length : 0} 226.2"/></svg>
-      <b>{good}/{rows.length}</b>
+      <b aria-hidden="true">{good}/{rows.length}</b>
     </div>
     <div>
       <h2>{app.pause.paused ? "Paused" : app.rules.length ? "Auto-booking is on" : "No rules yet"}</h2>
@@ -50,11 +50,11 @@
   <div class="lbl"><span>Next days</span><button onclick={() => (holiday = true)}>{app.pause.paused ? "Edit holiday" : "Holiday mode"}</button></div>
   <div class="card">
     {#each rows as { d, e }}
-      {@const [tone, txt] = PILL[e.status] ?? ["skip", e.status]}
+      {@const [tone, glyph, txt] = PILL[e.status] ?? ["skip", "", e.status]}
       <div class="row">
         <div class="date"><small>{DAY_SHORT[(parseDay(d.date).getDay() + 6) % 7]}</small><strong>{dayNum(d.date)}</strong></div>
         <div class="grow"><div class="t">{label(e)}</div><div class="s">{e.note ?? e.time}</div></div>
-        <span class="pill {tone}">{txt}</span>
+        <span class="pill {tone}"><span aria-hidden="true">{glyph}</span>{txt}</span>
       </div>
     {:else}
       <div class="empty"><b>Nothing planned</b>{app.rules.length ? "No class matches your rules in the next days." : "Add a rule in My classes."}</div>

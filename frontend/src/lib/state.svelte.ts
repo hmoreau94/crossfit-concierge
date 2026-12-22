@@ -13,6 +13,8 @@ class Store {
   health = $state<Health | null>(null);
   loading = $state(true);
   offline = $state(false);
+  /** A new service worker is installed and waiting. */
+  updateReady = $state(false);
   toastText = $state("");
   level = $state(localStorage.getItem("level") ?? "Rx");
   units = $state<"kg" | "lb">((localStorage.getItem("units") as "kg" | "lb") ?? "kg");
@@ -21,7 +23,13 @@ class Store {
   toast(text: string) {
     this.toastText = text;
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => (this.toastText = ""), 2600);
+    this.toastTimer = setTimeout(() => (this.toastText = ""), Math.max(2600, text.length * 70));
+  }
+
+  /** Ask the waiting service worker to take over; the page reloads when it does. */
+  async applyUpdate() {
+    const reg = await navigator.serviceWorker.getRegistration();
+    reg?.waiting?.postMessage("SKIP_WAITING");
   }
 
   setLevel(l: string) {

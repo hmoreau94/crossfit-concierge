@@ -12,6 +12,9 @@
 {#snippet warnIcon()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>{/snippet}
 {#snippet infoIcon()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>{/snippet}
 
+{#if app.updateReady}
+  <div class="banner info" role="status">{@render infoIcon()}<div><b>Update available</b>A new version of the app is ready.<br /><button class="act" onclick={() => app.applyUpdate()}>Update now</button></div></div>
+{/if}
 {#if app.offline}
   <div class="banner grey" role="status">{@render infoIcon()}<div><b>You’re offline</b>Showing what you saved. Changes are disabled until you’re back.</div></div>
 {/if}

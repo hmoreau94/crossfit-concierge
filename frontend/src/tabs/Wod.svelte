@@ -38,19 +38,19 @@
 
 <div class="days">
   {#each data?.days ?? [] as d}
-    <button class="d" class:on={day === d.date} aria-label={DAY_SHORT[d.weekday] + " " + dayNum(d.date)} onclick={() => (day = d.date)}>
+    <button class="d" class:on={day === d.date} aria-pressed={day === d.date} aria-label={DAY_SHORT[d.weekday] + " " + dayNum(d.date)} onclick={() => (day = d.date)}>
       <small>{DAY_SHORT[d.weekday]}</small><strong>{dayNum(d.date)}</strong>
     </button>
   {/each}
 </div>
 <div class="chips">
   <button class="chip" onclick={() => shift(-1)}>‹ Previous week</button>
-  {#each LEVELS as l}<button class="chip" class:on={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
+  {#each LEVELS as l}<button class="chip" class:on={app.level === l} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
   <button class="chip" onclick={() => shift(1)}>Next week ›</button>
 </div>
 <div class="seg" role="group" aria-label="Units">
-  <button class:on={app.units === "kg"} onclick={() => app.setUnits("kg")}>kg</button>
-  <button class:on={app.units === "lb"} onclick={() => app.setUnits("lb")}>lb</button>
+  <button class:on={app.units === "kg"} aria-pressed={app.units === "kg"} onclick={() => app.setUnits("kg")}>kg</button>
+  <button class:on={app.units === "lb"} aria-pressed={app.units === "lb"} onclick={() => app.setUnits("lb")}>lb</button>
 </div>
 
 {#if current?.stale}

@@ -34,19 +34,19 @@
 <Sheet {onclose}>
   <h2>{rule ? "Your weekly rule" : "Book every week?"}</h2>
   <div class="s" style="margin-bottom:12px">Every {DAY_FULL[weekday]} at {time} · {cls.type}</div>
-  <button class="opt" class:on={!exact} style="margin-bottom:8px" onclick={() => (exact = null)}>
+  <button class="opt" class:on={!exact} aria-pressed={!exact} style="margin-bottom:8px" onclick={() => (exact = null)}>
     <span class="grow">
       <span class="t">{many ? "Any " + cls.type + " class at this time" : cls.names[0]}</span>
       <span class="s" style="display:block">{many ? cls.names.slice(0, 4).join(", ") + (cls.names.length > 4 ? "…" : "") + ": whichever runs." : "Booked every week at this time. If the gym renames the class, it’s still booked."}</span>
-    </span><span class="chk">✓</span>
+    </span><span class="chk" aria-hidden="true">✓</span>
   </button>
   {#if many}
-    <button class="opt" class:on={!!exact} onclick={() => (exact = exact ?? cls.names[0])}>
-      <span class="grow"><span class="t">Only one kind of class</span><span class="s" style="display:block">Skips the weeks when something else runs.</span></span><span class="chk">✓</span>
+    <button class="opt" class:on={!!exact} aria-pressed={!!exact} onclick={() => (exact = exact ?? cls.names[0])}>
+      <span class="grow"><span class="t">Only one kind of class</span><span class="s" style="display:block">Skips the weeks when something else runs.</span></span><span class="chk" aria-hidden="true">✓</span>
     </button>
     {#if exact}
       <div class="chips" style="margin-top:8px">
-        {#each cls.names as n}<button class="chip" class:on={exact === n} onclick={() => (exact = n)}>{n}</button>{/each}
+        {#each cls.names as n}<button class="chip" class:on={exact === n} aria-pressed={exact === n} onclick={() => (exact = n)}>{n}</button>{/each}
       </div>
     {/if}
   {/if}
