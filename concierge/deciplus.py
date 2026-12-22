@@ -21,7 +21,11 @@ class DeciplusAuthError(Exception):
 
 
 class DeciplusError(Exception):
-    """Any other failure talking to Deciplus."""
+    """Any other failure talking to Deciplus (down, slow, unexpected answer)."""
+
+
+class DeciplusRateLimited(DeciplusError):
+    """Deciplus answered 429: back off before trying again."""
 
 
 class DeciplusClient:
@@ -47,6 +51,8 @@ class DeciplusClient:
                 r = http.post(url, json=payload, headers=HEADERS, timeout=30)
             except requests.RequestException as e:
                 raise DeciplusError(f"unreachable: {e}") from e
+            if r.status_code == 429:
+                raise DeciplusRateLimited("rate limited")
             if r.status_code in (400, 401, 403):
                 refused = True
                 continue
@@ -59,12 +65,24 @@ class DeciplusClient:
             raise DeciplusAuthError("login refused")
         raise DeciplusError("no auth endpoint worked")
 
-    def sessions(self, start: date, end: date) -> list[Session]:
-        """Upcoming schedule (Deciplus returns nothing for past dates, ~6 weeks ahead at most)."""
+    def sessions_raw(self, start: date, end: date) -> list[dict]:
+        """Upcoming schedule as Deciplus sends it (nothing for past dates, ~6 weeks ahead at most). Read-only."""
         url = f"{BASE}/members/v1/sessions?zoneId={settings.DECIPLUS_ZONE_ID}&from={start}&to={end}"
         try:
             r = self.http.get(url, timeout=30)
+        except requests.RequestException as e:
+            raise DeciplusError(f"unreachable: {e}") from e
+        if r.status_code == 429:
+            raise DeciplusRateLimited("rate limited")
+        if r.status_code in (401, 403):
+            raise DeciplusAuthError("token refused")
+        try:
             r.raise_for_status()
-            return [Session.from_json(x) for x in r.json()]
-        except (requests.RequestException, KeyError, ValueError) as e:
-            raise DeciplusError(str(e)) from e
+            data = r.json()
+            [Session.from_json(x) for x in data]  # validate the shape before anyone stores it
+            return data
+        except (requests.RequestException, KeyError, ValueError, TypeError) as e:
+            raise DeciplusError(f"unexpected answer: {e}") from e
+
+    def sessions(self, start: date, end: date) -> list[Session]:
+        return [Session.from_json(x) for x in self.sessions_raw(start, end)]

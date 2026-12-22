@@ -2,6 +2,20 @@
 import os
 from pathlib import Path
 
+
+def _load_dotenv(path: Path) -> None:
+    """Load KEY=VALUE lines from a local, git-ignored .env without overriding real environment variables."""
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
+
+
+_load_dotenv(Path(os.environ.get("CONCIERGE_ENV_FILE", ".env")))
+
 DATA_DIR = Path(os.environ.get("CONCIERGE_DATA", "./data"))
 TIMEZONE = os.environ.get("CONCIERGE_TZ", "Europe/Paris")
 DECIPLUS_DOMAIN = os.environ.get("DECIPLUS_DOMAIN", "cfmontpellier")
@@ -11,3 +25,11 @@ BTWB_API_URL = os.environ.get("BTWB_API_URL", "https://webwidgets.prod.btwb.com/
 BTWB_API_KEY = os.environ.get("BTWB_API_KEY", "6ewusmsbqbgasnzu6fhm35r2")
 BTWB_TRACK_ID = int(os.environ.get("BTWB_TRACK_ID", "817657"))
 DRY_RUN = os.environ.get("CONCIERGE_DRY_RUN", "1") == "1"  # shadow mode by default: never books
+HORIZON_DAYS = int(os.environ.get("CONCIERGE_HORIZON_DAYS", "28"))  # how far ahead the schedule is read
+MIN_DAYS = int(os.environ.get("CONCIERGE_MIN_DAYS", "3"))  # booking window, days ahead (admin setting)
+MAX_DAYS = int(os.environ.get("CONCIERGE_MAX_DAYS", "10"))
+STALE_AFTER_MIN = int(os.environ.get("CONCIERGE_STALE_AFTER_MIN", "30"))  # older data is flagged stale
+SYNC_EVERY_MIN = int(os.environ.get("CONCIERGE_SYNC_EVERY_MIN", "10"))
+OWNER_EMAIL = os.environ.get("DECIPLUS_EMAIL", "")  # credentials: local .env only, never in git
+OWNER_PASSWORD = os.environ.get("DECIPLUS_PASSWORD", "")
+PUBLIC_URL = os.environ.get("CONCIERGE_PUBLIC_URL", "http://localhost:8099")
