@@ -64,7 +64,7 @@
   const blocks = $derived<Block[]>(wod?.by_level[app.level] ?? []);
 </script>
 
-<Hint id="today" title="Your day at a glance" text="Your next class, then today’s workout for your level. Tap ? any time for help." />
+{#if next}<Hint id="today" title="Your day at a glance" text="Your next class, then today’s workout for your level. Tap ? any time for help." />{/if}
 {#if app.loading && !app.week}
   <Skeleton kind="bar" />
 {:else if app.pause.paused}

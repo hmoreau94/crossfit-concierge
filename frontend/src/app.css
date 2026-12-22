@@ -207,3 +207,4 @@ h1{font-size:28px;letter-spacing:-.035em}
 .setup .steps li.done,.setup .steps li.now{background:var(--acc)}.setup .steps li.now{opacity:.55}
 .setup h1{font-size:28px}.how{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
 .help dl{margin:12px 0 0}.help dt{font-weight:650;margin-top:14px}.help dd{margin:4px 0 0;color:var(--mut);font-size:15px}
+.setup .chips{flex-wrap:wrap;overflow:visible;mask-image:none}
