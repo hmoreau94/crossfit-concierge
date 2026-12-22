@@ -17,11 +17,14 @@
   let now = $state(Date.now());
   let wod = $state<WodDay | null>(null);
 
+  const loadWod = () => app.guard(() => api.wod(isoToday(), 1)).then((w) => { if (w) wod = w.days[0] ?? null; });
   onMount(() => {
     const t = setInterval(() => (now = Date.now()), 30_000);
-    app.guard(() => api.wod(isoToday(), 1)).then((w) => (wod = w?.days[0] ?? null));
+    loadWod();
     return () => clearInterval(t);
   });
+  let seenTick = app.refreshTick;
+  $effect(() => { if (app.refreshTick !== seenTick) { seenTick = app.refreshTick; loadWod(); } });
 
   const startOf = (date: string, time: string) => {
     const d = parseDay(date);

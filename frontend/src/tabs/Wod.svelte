@@ -17,6 +17,8 @@
     if (w) data = w;
   }
   onMount(load);
+  let seenTick = app.refreshTick;
+  $effect(() => { if (app.refreshTick !== seenTick) { seenTick = app.refreshTick; load(); } });
 
   const current = $derived(data?.days.find((d) => d.date === day));
   const blocks = $derived(current?.by_level[app.level] ?? []);
