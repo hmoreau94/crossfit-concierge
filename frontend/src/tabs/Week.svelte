@@ -12,7 +12,7 @@
 
   const PILL: Record<string, [string, string, string]> = {
     booked: ["ok", "✓", "Booked"], would_book: ["ok", "✓", "Will book"], waitlist: ["wl", "⏳", "Waitlist"], would_waitlist: ["wl", "⏳", "Will waitlist"],
-    skipped: ["skip", "⊘", "Skipped"], closed: ["skip", "⊘", "Gym closed"], paused: ["skip", "⏸", "Paused"],
+    skipped: ["skip", "⊘", "Skipped"], closed: ["skip", "⊘", "Gym closed"], paused: ["skip", "⏸", "Paused"], past: ["skip", "✓", "Done"],
   };
 
   const rows = $derived((app.week?.days ?? []).flatMap((d) => d.entries.map((e) => ({ d, e }))));

@@ -28,7 +28,7 @@ def would_do(s: Services, user, sessions: list[Session]) -> list[dict]:
     todo = []
     days = sorted({x.start.date() for x in sessions if in_window(x, now)})
     for day in days:
-        for e in day_entries(day, rules, sessions, paused, now):
+        for e in day_entries(day, rules, sessions, paused, now, store.cancelled_session_ids(s.db, user["id"])):
             if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and in_window(e.session, now):
                 todo.append({"user_id": user["id"], "session_id": e.session.id, "starts_at": e.session.start.isoformat(),
                              "name": e.session.name, "type": e.session.type,
