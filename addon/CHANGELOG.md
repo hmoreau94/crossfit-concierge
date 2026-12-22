@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- New: Today is the home screen. It shows your next class with a countdown, then today's workout for your level, then what's coming up.
+- New: first-run setup for new members: connect Deciplus, pick your level and kg or lb, then add your first classes.
+- New: a ? button in the header explains the current screen, and Today has a one-time tip.
+- New: loading placeholders and clearer empty screens (no rules, no workout yet, gym closed).
+- Better: the workout is easier to read, with a denser layout on every screen, kind icons and level and unit chips.
+- Better: the class picker has even spacing, and the week strip fits the screen.
+- Better: accessibility (focus in sheets, screen reader labels, contrast) and an "Update available" banner when a new version is ready.
+- Fix: the Today list shows the date, with the time under the class name.
+
 ## 0.2.3
 
 - New: pull down from the top of any screen to refresh.
