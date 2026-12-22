@@ -3,10 +3,14 @@
   import type { Snippet } from "svelte";
   let { onclose, children }: { onclose: () => void; children: Snippet } = $props();
   let panel: HTMLElement;
+  let root: HTMLElement;
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
 
   // A real modal: the page behind is inert, focus moves in, stays in, and returns to what opened it.
   onMount(() => {
+    // Tabs open their sheets from inside <main>, which is made inert below: move the sheet to the app root first,
+    // otherwise the sheet is inert too and nothing in it (switch, Done, Escape, backdrop) responds to a tap.
+    document.getElementById("app")?.appendChild(root);
     const opener = document.activeElement as HTMLElement | null;
     const behind = [...document.querySelectorAll<HTMLElement>("#app > header, #app > main, #app > nav")];
     behind.forEach((el) => el.setAttribute("inert", ""));
@@ -35,7 +39,7 @@
 
 <svelte:window {onkeydown} />
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="sheet on" onclick={(e) => e.target === e.currentTarget && onclose()}>
+<div class="sheet on" bind:this={root} onclick={(e) => e.target === e.currentTarget && onclose()}>
   <div role="dialog" aria-modal="true" tabindex="-1" bind:this={panel}>
     <div class="grab" aria-hidden="true"></div>
     {@render children()}
