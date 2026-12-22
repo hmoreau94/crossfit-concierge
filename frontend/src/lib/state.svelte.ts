@@ -1,9 +1,10 @@
 // Small shared state: the data each tab shows, loaded once and refreshed after changes.
 import { api, ApiError } from "./api";
+import { sw } from "./sw";
 import type { Health, Me, Pause, Rule, Timetable, Week } from "./types";
 
 class Store {
-  tab = $state<"w" | "c" | "o">("w");
+  tab = $state<"t" | "w" | "c" | "o">("t");
   /** undefined: not asked yet. null: signed out. */
   me = $state<Me | null | undefined>(undefined);
   rules = $state<Rule[]>([]);
@@ -31,7 +32,7 @@ class Store {
 
   /** Ask the waiting service worker to take over; the page reloads when it does. */
   async applyUpdate() {
-    const reg = await navigator.serviceWorker.getRegistration();
+    const reg = await sw()?.getRegistration();
     reg?.waiting?.postMessage("SKIP_WAITING");
   }
 

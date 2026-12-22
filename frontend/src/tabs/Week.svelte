@@ -33,7 +33,7 @@
 {:else}
   <div class="card hero">
     <div class="ring" role="img" aria-label="{good} of {rows.length} classes booked or planned">
-      <svg width="84" height="84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="{rows.length ? (226.2 * good) / rows.length : 0} 226.2"/></svg>
+      <svg width="68" height="68" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="{rows.length ? (226.2 * good) / rows.length : 0} 226.2"/></svg>
       <b aria-hidden="true">{good}/{rows.length}</b>
     </div>
     <div>
