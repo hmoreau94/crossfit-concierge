@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fix: the class picker no longer hides Saturday (and Sunday) classes when one week in the schedule is closed that day.
+
 ## 0.2.0
 
 - Multi-user with invites: the app has its own sign-in; admins invite friends from Profile.
