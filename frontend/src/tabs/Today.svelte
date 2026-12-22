@@ -98,7 +98,7 @@
   {#each LEVELS as l}<button class="chip" class:on={app.level === l} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
 </div>
 
-{#if wod?.gym_closed}
+{#if wod?.gym_closed && !wod.published}
   <Empty icon="moon" title="Gym closed today" text="No workout today. See you at the next class." />
 {:else if wod && !wod.published}
   <Empty icon="clock" title="Workout not published yet" text="The gym usually posts it the evening before. Pull down to check again." />

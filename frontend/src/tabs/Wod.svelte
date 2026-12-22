@@ -54,7 +54,7 @@
 
 {#if !data}
   <Skeleton kind="board" n={4} />
-{:else if current?.gym_closed}
+{:else if current?.gym_closed && !current.published}
   <Empty icon="moon" title="Gym closed" text="No workout that day." />
 {:else if !current?.published}
   <Empty icon="clock" title="Not published yet" text="The gym usually posts it the evening before. Pull down to check again." />
