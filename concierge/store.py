@@ -142,9 +142,9 @@ def get_wod_cache(db: sqlite3.Connection, day: str) -> tuple[list[dict], str] | 
     return (json.loads(row["json"]), row["fetched_at"]) if row else None
 
 
-def put_wod_cache(db: sqlite3.Connection, day: str, entries: list[dict]) -> None:
+def put_wod_cache(db: sqlite3.Connection, day: str, entries: list[dict], fetched_at: str | None = None) -> None:
     db.execute("INSERT INTO wod_cache VALUES (?,?,?) ON CONFLICT(day) DO UPDATE SET json=excluded.json, fetched_at=excluded.fetched_at",
-               (day, json.dumps(entries), now_iso()))
+               (day, json.dumps(entries), fetched_at or now_iso()))
     db.commit()
 
 

@@ -4,10 +4,10 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import errors, routes_rules, routes_week, settings
+from . import errors, routes_rules, routes_wod, routes_week, settings
 from .services import Services
 
-ROUTERS = [routes_rules.router, routes_week.router]
+ROUTERS = [routes_rules.router, routes_week.router, routes_wod.router]
 
 
 def create_app(services: Services | None = None) -> FastAPI:

@@ -50,7 +50,8 @@ def parse_day(entries: list[dict]) -> list[Block]:
     return blocks
 
 
-def fetch_day(day: str) -> list[Block]:
+def fetch_raw(day: str) -> list[dict]:
+    """Raw BTWB entries for one day, main track only (track_ids is the gym's MAIN track)."""
     r = requests.get(
         settings.BTWB_API_URL,
         params={"track_ids": settings.BTWB_TRACK_ID, "date": day, "sections": "all"},
@@ -59,7 +60,11 @@ def fetch_day(day: str) -> list[Block]:
         timeout=15,
     )
     r.raise_for_status()
-    return parse_day([e for ws in r.json().get("wodsets", []) for e in ws.get("entries", [])])
+    return [e for ws in r.json().get("wodsets", []) for e in ws.get("entries", [])]
+
+
+def fetch_day(day: str) -> list[Block]:
+    return parse_day(fetch_raw(day))
 
 
 _LB = re.compile(r"(\d+(?:/\d+)?)(,?\s*)lbs?\b")
