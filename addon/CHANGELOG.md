@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- Fix: Holiday mode (and the class editor in My classes) no longer freezes. Before, the sheet opened but the switch did nothing and it could not be closed until you restarted the app.
+
 ## 0.3.5
 
 - Better: the setup link for the first admin account now works for one hour only, and a fresh one is printed in the Log tab each time the add-on starts. If it has expired, restart the add-on.
