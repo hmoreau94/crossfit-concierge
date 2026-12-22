@@ -42,11 +42,15 @@ def tick(s: Services) -> list[dict]:
     for user in store.all_users(s.db):
         if not s.has_credentials(user):
             continue  # not signed up yet, or no Deciplus login: nothing to read
-        state = sync.sync_schedule(s, user)
-        raw = store.latest_snapshot(s.db, user["id"])
-        if state != "ok" or not raw:
-            continue
-        actions += would_do(s, user, s.sessions_from(raw))
+        try:  # one user's bad data must not stop everybody else's sync
+            state = sync.sync_schedule(s, user)
+            raw = store.latest_snapshot(s.db, user["id"])
+            if state != "ok" or not raw:
+                continue
+            actions += would_do(s, user, s.sessions_from(raw))
+        except Exception:
+            log.exception("engine tick failed for user %s; continuing with the others", user["id"])
+            store.log_run(s.db, False, f"user {user['id']}: unexpected error, see the server log")
     mode = "DRY-RUN" if settings.DRY_RUN else "LIVE-DISABLED"  # live booking is not implemented in this branch
     for a in actions:
         line = f"{mode} would {a['verb']} {a['type']} '{a['name']}' at {a['starts_at']} (session {a['session_id']}, user {a['user_id']})"
