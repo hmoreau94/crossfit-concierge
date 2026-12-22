@@ -145,6 +145,26 @@ def list_bookings(db: sqlite3.Connection, user_id: int, statuses: tuple[str, ...
     return db.execute(q + " ORDER BY starts_at", args).fetchall()
 
 
+def track_bookings(db: sqlite3.Connection, user_id: int, sessions: list) -> None:
+    """Remember classes the user holds; a held class that is later free again was cancelled by hand.
+
+    Read-only: this only compares two schedule reads. The cancelled ones are never booked again by the engine.
+    """
+    held = ("registered", "registered-waiting-list", "waiting-list-registered")
+    known = {b["session_id"]: b for b in list_bookings(db, user_id)}
+    for x in sessions:
+        prev = known.get(x.id)
+        if x.status in held:
+            kind = "booked" if x.status == "registered" else "waitlist"
+            upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, kind)
+        elif prev is not None and prev["status"] in ("booked", "waitlist"):
+            upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, "cancelled", reason="cancelled by the member")
+
+
+def cancelled_session_ids(db: sqlite3.Connection, user_id: int) -> frozenset[int]:
+    return frozenset(b["session_id"] for b in list_bookings(db, user_id, ("cancelled",)))
+
+
 # --- key/value sync state, snapshots, engine runs -----------------------------
 
 def _k(key: str, user_id: int | None) -> str:

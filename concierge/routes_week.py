@@ -22,6 +22,7 @@ def week(refresh: bool = True, s=Depends(svc), user=Depends(current_user)):
     fresh = sync.freshness(s, user)
     sessions = s.sessions_from(raw) if raw else []
     paused = date.fromisoformat(user["paused_until"]) if user["paused_until"] else None
-    days = build_week(store.enabled_rules(s.db, user["id"]), sessions, paused, s.now().date(), now=s.now()) if raw else []
+    days = build_week(store.enabled_rules(s.db, user["id"]), sessions, paused, s.now().date(), now=s.now(),
+                      cancelled=store.cancelled_session_ids(s.db, uid)) if raw else []
     return {"dry_run": True, "engine_state": state, "stale": fresh["stale"], "last_sync": fresh["last_sync"],
             "age_minutes": fresh["age_minutes"], "paused_until": user["paused_until"], "days": days}

@@ -19,6 +19,7 @@
         { term: "Will book", pill: ["ok", "✓"], text: "One of your rules matches. The app books it as soon as Deciplus opens the class." },
         { term: "Waitlist", pill: ["wl", "⏳"], text: "The class is full and you’re on the waiting list. “Will waitlist” means the app will join it." },
         { term: "Skipped", pill: ["skip", "⊘"], text: "The app left this one out. The reason shows under the class." },
+        { term: "Done", pill: ["skip", "✓"], text: "Today’s class has already taken place." },
         { term: "Holiday mode", text: "Pauses all booking until the day you pick. Nothing is cancelled." },
       ],
     },

@@ -10,8 +10,8 @@ from .models import Rule, Session
 from .rules import matches
 
 # Day entry statuses shown by the app.
-BOOKED, WOULD_BOOK, WAITLIST, WOULD_WAITLIST, SKIPPED, CLOSED, PAUSED = (
-    "booked", "would_book", "waitlist", "would_waitlist", "skipped", "closed", "paused")
+BOOKED, WOULD_BOOK, WAITLIST, WOULD_WAITLIST, SKIPPED, CLOSED, PAUSED, PAST = (
+    "booked", "would_book", "waitlist", "would_waitlist", "skipped", "closed", "paused", "past")
 
 
 @dataclass(frozen=True)
@@ -41,23 +41,30 @@ def _gym_has_classes(day: date, sessions: list[Session]) -> bool:
 
 
 def build_week(rules: list[Rule], sessions: list[Session], paused_until: date | None, today: date,
-               days: int | None = None, now: datetime | None = None) -> list[dict]:
+               days: int | None = None, now: datetime | None = None,
+               cancelled: frozenset[int] = frozenset()) -> list[dict]:
     """One dict per day from today: the entries the engine would produce, one booking per day at most."""
     days = days or settings.MAX_DAYS + 1
     out = []
     for i in range(days):
         day = today + timedelta(days=i)
         out.append({"date": day.isoformat(), "weekday": day.weekday(),
-                    "entries": [e.as_dict() for e in day_entries(day, rules, sessions, paused_until, now)]})
+                    "entries": [e.as_dict() for e in day_entries(day, rules, sessions, paused_until, now, cancelled)]})
     return out
 
 
 def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_until: date | None,
-                now: datetime | None) -> list[Entry]:
+                now: datetime | None, cancelled: frozenset[int] = frozenset()) -> list[Entry]:
     day_rules = sorted((r for r in rules if r.weekday == day.weekday()), key=lambda r: r.time)
     if not day_rules:
         return []
     if not _gym_has_classes(day, sessions):
+        # Deciplus only lists classes that have not started: once today's are over the day looks empty, which is
+        # not a closed gym. Rules whose time has passed are simply done.
+        if now and day == now.date():
+            over = [r for r in day_rules if r.time <= now.strftime("%H:%M")]
+            if over:
+                return [Entry(day, PAST, r, reason="past", note="Already took place today.") for r in over[:1]]
         return [Entry(day, CLOSED, r, reason="gym_closed", note="Gym closed. Nothing booked.") for r in day_rules[:1]]
     if paused_until and day < paused_until:
         return [Entry(day, PAUSED, r, reason="paused", note=f"Paused until {paused_until:%a %d %b}.") for r in day_rules[:1]]
@@ -71,6 +78,9 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_un
         s = next((x for x in todays if matches(r, x)), None)
         if s is None:
             out.append(Entry(day, SKIPPED, r, reason="no_such_class", note=f"No {r.type} at {r.time} this day."))
+            continue
+        if s.id in cancelled and s.status not in ("registered", "registered-waiting-list", "waiting-list-registered"):
+            out.append(Entry(day, SKIPPED, r, s, reason="cancelled", note="You cancelled this class: not booking it again."))
             continue
         if s.status == "registered":
             out.append(Entry(day, BOOKED, r, s)); taken = True; continue
