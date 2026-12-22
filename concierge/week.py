@@ -61,8 +61,12 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_un
         return [Entry(day, CLOSED, r, reason="gym_closed", note="Gym closed. Nothing booked.") for r in day_rules[:1]]
     if paused_until and day < paused_until:
         return [Entry(day, PAUSED, r, reason="paused", note=f"Paused until {paused_until:%a %d %b}.") for r in day_rules[:1]]
-    out, taken = [], False
+    out = []
     todays = [s for s in sessions if s.start.date() == day]
+    # A class the user already holds counts for the whole day, even when a later rule's class is the one they hold:
+    # otherwise an earlier rule would "book" a second class on top of it.
+    taken = any(s.status in ("registered", "registered-waiting-list", "waiting-list-registered")
+                for r in day_rules for s in todays if matches(r, s))
     for r in day_rules:
         s = next((x for x in todays if matches(r, x)), None)
         if s is None:
