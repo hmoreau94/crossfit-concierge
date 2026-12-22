@@ -53,7 +53,7 @@
 </div>
 <div class="days">
   {#each DAY_SHORT as d, i}
-    <button class="d" class:on={dow === i} aria-label={DAY_FULL[i]} onclick={() => (dow = i)}>
+    <button class="d" class:on={dow === i} aria-pressed={dow === i} aria-label="{DAY_FULL[i]}, {app.rules.filter((r) => r.weekday === i).length} rules" onclick={() => (dow = i)}>
       <small>{d}</small><strong>{app.rules.filter((r) => r.weekday === i).length || "–"}</strong>
     </button>
   {/each}
@@ -78,7 +78,7 @@
                 <span class="t">{c.type}</span>{#if c.type !== "CrossFit"}<span class="s"> · {c.names.length > 1 ? c.names.length + " kinds of class" : c.names[0]}</span>{/if}
                 {#if r?.exact_name}<span class="s" style="display:block">only “{r.exact_name}”</span>{/if}
               </span>
-              <span class="chk">✓</span>
+              <span class="chk" aria-hidden="true">✓</span>
             </button>
           {/each}
         </div>

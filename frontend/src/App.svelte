@@ -27,8 +27,18 @@
   onMount(() => {
     app.start();
     const back = () => (app.me === undefined ? app.start() : app.loadAll());
+    // Coming back to the app (unlock the phone, switch apps): refresh, and look for a new version.
+    const resume = () => {
+      if (document.visibilityState !== "visible") return;
+      if (app.me) app.loadAll();
+      navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+    };
     window.addEventListener("online", back);
-    return () => window.removeEventListener("online", back);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("online", back);
+      document.removeEventListener("visibilitychange", resume);
+    };
   });
 </script>
 
@@ -46,7 +56,7 @@
       <div class="cap" class:stale={app.offline || app.week?.stale}>{caption}</div>
     </div>
     <button class="avatar" aria-label="Profile and status" onclick={() => (profile = true)}>
-      {initial}<span class="dot {dot}"></span>
+      {initial}<span class="dot {dot}" aria-hidden="true"></span>
     </button>
   </header>
 
@@ -55,16 +65,16 @@
     {#if app.tab === "w"}<Week />{:else if app.tab === "c"}<Classes />{:else}<Wod />{/if}
   </main>
 
-  <nav>
+  <nav aria-label="Main">
     {#each tabs as t}
-      <button class:on={app.tab === t.k} aria-label={t.label} onclick={() => (app.tab = t.k)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
+      <button class:on={app.tab === t.k} aria-current={app.tab === t.k ? "page" : undefined} onclick={() => (app.tab = t.k)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
         {t.label}
       </button>
     {/each}
   </nav>
 
   {#if profile}<Profile onclose={() => (profile = false)} />{/if}
-  <div class="toast" class:on={app.toastText} role="status">{app.toastText}</div>
+  <div class="toast" class:on={app.toastText} role="status" aria-live="polite" aria-atomic="true">{app.toastText}</div>
 </div>
 {/if}

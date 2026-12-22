@@ -1,5 +1,9 @@
 {
+  "id": "/",
   "name": "Crossfit Concierge",
+  "description": "Weekly CrossFit auto-booking and the workout of the day.",
+  "lang": "en",
+  "orientation": "portrait",
   "short_name": "Crossfit",
   "start_url": "/",
   "scope": "/",
