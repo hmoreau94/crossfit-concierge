@@ -28,13 +28,14 @@ uvicorn concierge.main:app_factory --factory --port 8099
 CI (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 - `test`: Python 3.12, `pip install -e ".[dev]"`, `pytest -q`.
 - `frontend`: Node 22, `npm ci`, `npm run check`, `npm run build`.
-- `image`: needs both, and **only runs on `main`** (`if: github.ref == 'refs/heads/main'`). Builds linux/arm64 + amd64 and pushes `ghcr.io/hmoreau94/crossfit-concierge` tagged `latest`, the commit SHA and the add-on version read from `addon/config.yaml`.
+- `e2e`: Playwright smoke tests (`frontend/e2e/`) against QA mode: every sheet must take real taps and close.
+- `image`: needs all three, and **only runs on `main`** (`if: github.ref == 'refs/heads/main'`). Builds linux/arm64 + amd64 and pushes `ghcr.io/hmoreau94/crossfit-concierge` tagged `latest`, the commit SHA and the add-on version read from `addon/config.yaml`.
 
 Run the same checks locally before pushing.
 
 ## QA mode
 
-`python -m concierge.qa` runs the app on fixtures with seeded logins and a fixed clock (see `docs/QA.md`). Use it for any UI or API check; never QA against real credentials or the production data.
+`python -m concierge.qa` runs the app on fixtures with seeded logins and a fixed clock (see `docs/QA.md`). Use it for any UI or API check; `cd frontend && npm run e2e` runs the Playwright smoke tests on it (needs `npm run build` first, `npx playwright install chromium` once, `E2E_PYTHON` if `python` is not the venv). Add a spec to `frontend/e2e/` when you add a sheet or a screen; never QA against real credentials or the production data.
 
 ## Git workflow
 
