@@ -1,0 +1,84 @@
+"""What the engine WOULD do over the coming days, for one user, from stored sessions and rules.
+
+Pure functions over data (no I/O) so the route and the scheduler share one decision.
+"""
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+
+from . import settings
+from .models import Rule, Session
+from .rules import matches
+
+# Day entry statuses shown by the app.
+BOOKED, WOULD_BOOK, WAITLIST, WOULD_WAITLIST, SKIPPED, CLOSED, PAUSED = (
+    "booked", "would_book", "waitlist", "would_waitlist", "skipped", "closed", "paused")
+
+
+@dataclass(frozen=True)
+class Entry:
+    day: date
+    status: str
+    rule: Rule | None = None
+    session: Session | None = None
+    reason: str | None = None
+    note: str | None = None  # plain sentence for the UI
+    opens_at: datetime | None = None  # when the class becomes bookable (would_* in the future)
+
+    def as_dict(self) -> dict:
+        s = self.session
+        return {
+            "status": self.status, "reason": self.reason, "note": self.note,
+            "time": self.rule.time if self.rule else (s.start.strftime("%H:%M") if s else None),
+            "type": self.rule.type if self.rule else (s.type if s else None),
+            "name": s.name if s else None, "session_id": s.id if s else None,
+            "capacity": s.capacity if s else None, "booked": s.booked if s else None,
+            "opens_at": self.opens_at.isoformat() if self.opens_at else None,
+        }
+
+
+def _gym_has_classes(day: date, sessions: list[Session]) -> bool:
+    return any(s.start.date() == day and s.type not in ("Open Gym", "Intro") for s in sessions)
+
+
+def build_week(rules: list[Rule], sessions: list[Session], paused_until: date | None, today: date,
+               days: int | None = None, now: datetime | None = None) -> list[dict]:
+    """One dict per day from today: the entries the engine would produce, one booking per day at most."""
+    days = days or settings.MAX_DAYS + 1
+    out = []
+    for i in range(days):
+        day = today + timedelta(days=i)
+        out.append({"date": day.isoformat(), "weekday": day.weekday(),
+                    "entries": [e.as_dict() for e in day_entries(day, rules, sessions, paused_until, now)]})
+    return out
+
+
+def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_until: date | None,
+                now: datetime | None) -> list[Entry]:
+    day_rules = sorted((r for r in rules if r.weekday == day.weekday()), key=lambda r: r.time)
+    if not day_rules:
+        return []
+    if not _gym_has_classes(day, sessions):
+        return [Entry(day, CLOSED, r, reason="gym_closed", note="Gym closed. Nothing booked.") for r in day_rules[:1]]
+    if paused_until and day < paused_until:
+        return [Entry(day, PAUSED, r, reason="paused", note=f"Paused until {paused_until:%a %d %b}.") for r in day_rules[:1]]
+    out, taken = [], False
+    todays = [s for s in sessions if s.start.date() == day]
+    for r in day_rules:
+        s = next((x for x in todays if matches(r, x)), None)
+        if s is None:
+            out.append(Entry(day, SKIPPED, r, reason="no_such_class", note=f"No {r.type} at {r.time} this day."))
+            continue
+        if s.status == "registered":
+            out.append(Entry(day, BOOKED, r, s)); taken = True; continue
+        if s.status in ("registered-waiting-list", "waiting-list-registered"):
+            out.append(Entry(day, WAITLIST, r, s, note="You are on the waitlist.")); taken = True; continue
+        if taken:
+            out.append(Entry(day, SKIPPED, r, s, reason="conflict", note="Another class that day is already taken."))
+            continue
+        opens = s.bookable_at if (now and s.bookable_at > now) else None
+        if s.status == "available" and s.booked < s.capacity:
+            out.append(Entry(day, WOULD_BOOK, r, s, opens_at=opens))
+        else:
+            out.append(Entry(day, WOULD_WAITLIST, r, s, note="Class is full: would join the waitlist.", opens_at=opens))
+        taken = True
+    return out
