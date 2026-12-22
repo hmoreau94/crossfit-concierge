@@ -19,9 +19,15 @@ def migrate(db: sqlite3.Connection) -> list[str]:
     for f in sorted(MIGRATIONS.glob("*.sql")):
         if f.name in done:
             continue
-        db.executescript(f.read_text())
-        db.execute("INSERT INTO schema_migrations VALUES (?, ?)", (f.name, datetime.now(timezone.utc).isoformat()))
-        db.commit()
+        # One transaction per file: the statements and the "applied" record land together or not at all, so a
+        # migration that fails halfway can be fixed and re-run instead of leaving a half-changed schema.
+        stamp = datetime.now(timezone.utc).isoformat()
+        try:
+            db.executescript(f"BEGIN;\n{f.read_text()}\n;INSERT INTO schema_migrations VALUES ('{f.name}', '{stamp}');\nCOMMIT;")
+        except Exception:
+            if db.in_transaction:
+                db.rollback()
+            raise
         applied.append(f.name)
     return applied
 

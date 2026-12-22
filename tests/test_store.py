@@ -59,3 +59,20 @@ def test_bookings_upsert_state_and_wod_cache(db):
     assert store.get_warmup(db, "2026-12-23") == "5 min row"
     store.set_warmup(db, "2026-12-23", None)
     assert store.get_warmup(db, "2026-12-23") is None
+
+
+def test_failed_migration_rolls_back_and_can_be_retried(tmp_path, monkeypatch):
+    mig = tmp_path / "migs"
+    mig.mkdir()
+    (mig / "0001_a.sql").write_text("CREATE TABLE a (x INTEGER);")
+    (mig / "0002_bad.sql").write_text("CREATE TABLE b (x INTEGER); INSERT INTO nope VALUES (1);")
+    monkeypatch.setattr(dbmod, "MIGRATIONS", mig)
+    path = tmp_path / "m.db"
+    with pytest.raises(sqlite3.Error):
+        dbmod.connect(path)
+    raw = sqlite3.connect(path)
+    assert [r[0] for r in raw.execute("SELECT name FROM schema_migrations")] == ["0001_a.sql"]
+    assert raw.execute("SELECT name FROM sqlite_master WHERE name = 'b'").fetchone() is None  # half-applied table rolled back
+    raw.close()
+    (mig / "0002_bad.sql").write_text("CREATE TABLE b (x INTEGER);")  # fixed: the retry now succeeds
+    assert dbmod.migrate(dbmod.Database(path)) == ["0002_bad.sql"]
