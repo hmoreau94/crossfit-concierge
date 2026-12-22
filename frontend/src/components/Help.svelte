@@ -34,7 +34,8 @@
       title: "WOD", intro: "The gym’s workout of the day, for each level.",
       items: [
         { term: "Days", text: "Tap a day to read it. The arrows move a week at a time." },
-        { term: "Level and units", text: "Pick your level and kg or lb. The loads shown change with them." },
+        { term: "Level", text: "Pick your level and the loads shown change with it." },
+        { term: "Metric or imperial", text: "Choose kg and metres, or lb and feet, in your profile (tap your initial at the top)." },
         { term: "Not there yet?", text: "The gym usually posts tomorrow’s workout the evening before." },
       ],
     },

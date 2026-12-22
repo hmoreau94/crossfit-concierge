@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1
+
+- New: choose Metric or Imperial in your profile (tap your initial), with a short explanation. It replaces the kg/lb switch on the workout screens.
+- Better: distances and heights are converted too. 50 ft shows as 15 m and 24 in as 60 cm. Weights are no longer shown twice.
+- Better: the workout screen copes with more of what the gym posts: option A/B and numbered variants, rest lines, time caps, bracketed complexes, "max reps" lines, and level names written in different ways.
+- Fix: a skill block that is really a strength set (like Back Squat 5-5-5-5-5) is labelled Strength.
+- Fix: weekend workouts were hidden as "Gym closed" when the schedule only had Open Gym; a published workout is now always shown.
+- Fix: the header fades under the iOS status bar and the tab bar (#16).
+
 ## 0.3.0
 
 - New: Today is the home screen. It shows your next class with a countdown, then today's workout for your level, then what's coming up.

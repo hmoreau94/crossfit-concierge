@@ -209,3 +209,18 @@ h1{font-size:28px;letter-spacing:-.035em}
 .setup h1{font-size:28px}.how{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
 .help dl{margin:12px 0 0}.help dt{font-weight:650;margin-top:14px}.help dd{margin:4px 0 0;color:var(--mut);font-size:15px}
 .setup .chips{flex-wrap:wrap;overflow:visible;mask-image:none}
+
+/* WOD resilience: rest, meta, separators, variant */
+.board .tag .vr{opacity:.75;text-transform:uppercase}
+.board li.nt.rest{font-style:italic}
+.board li.nt.meta{font-size:12px;letter-spacing:.02em}
+.board li.sep{display:flex;align-items:center;gap:10px;border-top:0;padding:2px 0;color:var(--mut);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.board li.sep::before,.board li.sep::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--mut) 30%,transparent)}
+.board .mv b{min-width:0}.board .mv{grid-template-columns:minmax(52px,auto) 1fr}
+.board li.nt{overflow-wrap:anywhere}
+.opts{display:grid;gap:10px;margin:10px 0}
+.opts button{display:block;text-align:left;width:100%;padding:14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--mut) 30%,transparent);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.opts button[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.opts b{display:block;font-size:16px}.opts span{display:block;color:var(--mut);font-size:13.5px;margin-top:2px}
+.opts em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink)}
+.board .mv b:empty::before{content:"•";color:var(--mut);font-weight:400}

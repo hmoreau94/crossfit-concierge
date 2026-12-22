@@ -21,7 +21,8 @@ class Store {
   updateReady = $state(false);
   toastText = $state("");
   level = $state(localStorage.getItem("level") ?? "Rx");
-  units = $state<"kg" | "lb">((localStorage.getItem("units") as "kg" | "lb") ?? "kg");
+  /** Metric (kg, m, cm) or imperial (lb, ft, in). Older installs stored "kg" or "lb". */
+  units = $state<"metric" | "imperial">(localStorage.getItem("units") === "lb" || localStorage.getItem("units") === "imperial" ? "imperial" : "metric");
   /** Set once the person has been through (or skipped) the first-run steps. */
   private setup = $state(localStorage.getItem("setup") === "1");
   hintsSeen = $state<string[]>(JSON.parse(localStorage.getItem("hints") ?? "[]"));
@@ -59,7 +60,7 @@ class Store {
     localStorage.setItem("level", l);
   }
 
-  setUnits(u: "kg" | "lb") {
+  setUnits(u: "metric" | "imperial") {
     this.units = u;
     localStorage.setItem("units", u);
   }

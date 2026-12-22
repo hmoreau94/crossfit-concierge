@@ -29,7 +29,7 @@ def test_day_grouped_by_level_with_kg_and_null_warmup(client, services):
     rx = d["by_level"]["Rx"]
     assert {b["kind"] for b in rx} == {"wod", "skill"}  # skill block applies to everyone
     wod_rx = next(b for b in rx if b["kind"] == "wod")
-    assert "23/16 kg (50/35 lb)" in wod_rx["text_metric"] and "50/35 lbs" in wod_rx["text"]
+    assert "23/16 kg" in wod_rx["text_metric"] and "50/35 lbs" in wod_rx["text"]
     assert "Masters 55+" in d["by_level"] and "Beginner" in d["by_level"]
     beginner = next(b for b in d["by_level"]["Beginner"] if b["kind"] == "wod")
     assert "Bodyweight" in beginner["name"]
