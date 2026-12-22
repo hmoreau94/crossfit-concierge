@@ -222,3 +222,19 @@ def test_one_account_cannot_be_guessed_from_many_addresses(services, anon):
     codes = [anon.post("/api/login", json={"email": "a@example.test", "password": "wrong"}, headers={"cf-connecting-ip": f"9.9.9.{i}"}).status_code
              for i in range(32)]
     assert codes[:30] == [401] * 30 and codes[30:] == [429, 429]
+
+def test_an_invite_can_only_be_claimed_once(services, client, anon):
+    code = client.post("/api/admin/invites", json={"email": "new@example.test"}).json()["code"]
+    body = {"name": "New", "password": "a long enough password"}
+    # simulate the race: another request already claimed it after this one looked it up
+    services.db.execute("UPDATE invites SET used = 1 WHERE code = ?", (code,))
+    services.db.commit()
+    assert anon.post(f"/api/invites/{code}/accept", json=body).status_code == 404
+
+
+def test_a_refused_accept_leaves_the_invite_usable(services, client, anon):
+    client_email = client.get("/api/session").json()["email"]
+    code = auth.create_invite(services.db, None, None)  # open invite; the address typed in is already taken
+    body = {"email": client_email, "name": "Dup", "password": "a long enough password"}
+    assert anon.post(f"/api/invites/{code}/accept", json=body).status_code == 409
+    assert services.db.execute("SELECT used FROM invites WHERE code = ?", (code,)).fetchone()[0] == 0
