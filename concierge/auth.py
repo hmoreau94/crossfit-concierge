@@ -71,12 +71,15 @@ def end_all_sessions(db, user_id: int) -> None:
 
 # --- invites ------------------------------------------------------------------
 
+BOOTSTRAP_HOURS = 1
+
+
 def create_invite(db, email: str | None, name: str | None, is_admin: bool = False, user_id: int | None = None,
-                  days: int = INVITE_DAYS) -> str:
+                  days: int = INVITE_DAYS, hours: int = 0) -> str:
     code = secrets.token_urlsafe(18)
     now = _now()
     db.execute("INSERT INTO invites (code, user_id, expires_at, used, email, name, is_admin, created_at) VALUES (?,?,?,0,?,?,?,?)",
-               (code, user_id, (now + timedelta(days=days)).isoformat(), email, name, int(is_admin), now.isoformat()))
+               (code, user_id, (now + timedelta(days=days, hours=hours)).isoformat(), email, name, int(is_admin), now.isoformat()))
     db.commit()
     return code
 
@@ -95,12 +98,12 @@ def bootstrap_invite(db) -> str | None:
     """First start (nobody has a password yet): a one-time admin invite whose link goes to the add-on log only."""
     if db.execute("SELECT 1 FROM users WHERE password_hash IS NOT NULL").fetchone():
         return None
-    row = db.execute("SELECT code FROM invites WHERE used = 0 AND email IS NULL AND is_admin = 1 AND expires_at >= ?",
-                     (_now().isoformat(),)).fetchone()
-    if row:
-        return row["code"]
+    # Every start revokes the earlier unused link and prints a new one: a link that leaked from an old log line is dead,
+    # and the window to take over an account nobody has claimed yet is one hour.
+    db.execute("DELETE FROM invites WHERE used = 0 AND email IS NULL AND is_admin = 1")
+    db.commit()
     legacy = db.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()  # adopt the single-owner account and its rules
-    return create_invite(db, None, None, True, legacy["id"] if legacy else None, days=1)
+    return create_invite(db, None, None, True, legacy["id"] if legacy else None, days=0, hours=BOOTSTRAP_HOURS)
 
 
 # --- login rate limit (in memory: a restart resets it, which is fine for this) ---------------

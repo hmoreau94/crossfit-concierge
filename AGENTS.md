@@ -8,7 +8,7 @@ Guide for agents contributing to crossfit-concierge (GitHub `hmoreau94/crossfit-
 - `frontend/`: Svelte 5 + Vite + TypeScript PWA. `npm run build` writes `web/` (git-ignored), which FastAPI serves at `/`.
 - `tests/`: pytest, fixtures only (`tests/fixtures/`), no network, no credentials.
 - `addon/`: Home Assistant add-on: `config.yaml` (version, options), `CHANGELOG.md`, `DOCS.md`. `repository.yaml` makes the repo an add-on repository.
-- `Dockerfile`: builds the PWA, then the API image. `docs/`: plan and mock-up.
+- `Dockerfile`: builds the PWA, then the API image. The container starts as root only to `chown` `/data` (`docker-entrypoint.sh`), then drops to the `app` user with `setpriv`. `docs/`: plan and mock-up.
 
 The app is in **dry-run**: it never books, cancels or joins a waitlist. Keep it that way unless asked. Never commit credentials or user data; Deciplus passwords are stored encrypted only.
 
