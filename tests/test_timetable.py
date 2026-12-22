@@ -24,3 +24,10 @@ def test_type_and_exact_rules():
     assert matches(Rule(3, "12:15", "Spé", exact_name=s.name), s)
     assert not matches(Rule(3, "12:15", "Spé", exact_name="Other"), s)
     assert not matches(Rule(3, "12:15", "Hyrox"), s)
+
+
+def test_one_closed_saturday_does_not_hide_saturday_classes():
+    """Of two full weeks, one has Saturday classes and one is closed that day: Saturday stays usual."""
+    from datetime import date
+    slots = usual_slots([s for s in SESSIONS if s.start.date() < date(2027, 1, 18)])
+    assert any(sl.weekday == 5 and sl.type == "CrossFit" for sl in slots)

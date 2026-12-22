@@ -20,8 +20,10 @@ def _week_key(s: Session) -> str:
     return str(monday)
 
 
-def usual_slots(sessions: list[Session], min_share: float = 0.75, min_days_per_week: int = 5) -> list[Slot]:
+def usual_slots(sessions: list[Session], min_share: float = 0.5, min_days_per_week: int = 5) -> list[Slot]:
     """Slots (weekday, time, type) present in at least min_share of the representative weeks.
+
+    Half is enough: a single closed day (a Saturday off) must not hide a usual class.
 
     A week is representative when it has sessions on >= min_days_per_week days, which
     drops partial first/last weeks and holiday weeks (closed days are rare, not the norm).
