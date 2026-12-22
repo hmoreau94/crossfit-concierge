@@ -72,6 +72,7 @@ def test_invite_flow_admin_only_one_time_and_expiring(services, client):
     assert client.post("/api/admin/invites", json={"email": "friend@example.test"}).status_code == 409  # already a member
     code2 = client.post("/api/admin/invites", json={"email": "late@example.test"}).json()["code"]
     services.db.execute("UPDATE invites SET expires_at = '2000-01-01T00:00:00+00:00' WHERE code = ?", (code2,))
+    services.db.commit()
     assert client.get(f"/api/invites/{code2}").status_code == 404
 
 

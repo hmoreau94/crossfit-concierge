@@ -54,6 +54,7 @@ def create_rule(body: RuleIn, s=Depends(svc), user=Depends(current_user)):
     try:
         rid = store.insert_rule(s.db, user["id"], body.weekday, body.time, body.type, body.exact_name, body.enabled)
     except IntegrityError:
+        s.db.rollback()
         raise _dup()
     return _out(store.get_rule(s.db, user["id"], rid))
 
@@ -65,6 +66,7 @@ def patch_rule(rule_id: int, body: RulePatch, s=Depends(svc), user=Depends(curre
     try:
         store.update_rule(s.db, rule_id, **body.model_dump(exclude_unset=True))
     except IntegrityError:
+        s.db.rollback()
         raise _dup()
     return _out(store.get_rule(s.db, user["id"], rule_id))
 

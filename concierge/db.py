@@ -4,6 +4,7 @@ Schema changes are plain SQL files in concierge/migrations, applied in name orde
 and recorded in schema_migrations, so an upgrade only runs the files it has not seen.
 """
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,13 +26,48 @@ def migrate(db: sqlite3.Connection) -> list[str]:
     return applied
 
 
-def connect(path: str | Path) -> sqlite3.Connection:
-    """Open the database (creating its folder) and bring the schema up to date."""
-    if str(path) != ":memory:":
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path, check_same_thread=False, timeout=10)
+def _open(path: str | Path) -> sqlite3.Connection:
+    db = sqlite3.connect(path, timeout=10)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     db.execute("PRAGMA journal_mode = WAL")
+    return db
+
+
+class Database:
+    """One SQLite connection per thread.
+
+    The web server answers requests on a thread pool and the scheduler has its own thread. Sharing one
+    connection between them mixed up rows between concurrent requests (wrong or empty answers, crashes),
+    so every thread gets its own connection to the same file.
+    """
+
+    def __init__(self, path: str | Path):
+        self._path = path
+        self._local = threading.local()
+
+    @property
+    def _conn(self) -> sqlite3.Connection:
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = self._local.conn = _open(self._path)
+        return conn
+
+    def __getattr__(self, name):  # execute, executescript, commit, rollback, ...
+        return getattr(self._conn, name)
+
+    def close(self) -> None:
+        conn = getattr(self._local, "conn", None)
+        if conn is not None:
+            conn.close()
+            self._local.conn = None
+
+
+def connect(path: str | Path) -> Database:
+    """Open the database (creating its folder) and bring the schema up to date."""
+    if str(path) == ":memory:":
+        raise ValueError("use a file: each thread has its own connection")
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    db = Database(path)
     migrate(db)
     return db
