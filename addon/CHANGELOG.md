@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.7
+
+- Fix: a class that already took place today now shows as done instead of "Gym closed".
+- Better: if you cancel a booked class yourself, the app now leaves it alone and will not try to book it again.
+
 ## 0.3.6
 
 - Fix: Holiday mode (and the class editor in My classes) no longer freezes. Before, the sheet opened but the switch did nothing and it could not be closed until you restarted the app.
