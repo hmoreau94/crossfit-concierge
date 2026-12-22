@@ -181,17 +181,37 @@ def test_first_start_creates_one_admin_invite_that_adopts_existing_data(tmp_path
     db = dbmod.connect(tmp_path / "c.db")
     owner = store.ensure_user(db, "owner@local", "Owner")  # the single-owner account from before sign-in existed
     store.insert_rule(db, owner["id"], 1, "07:00", "CrossFit", None, True)
-    code = auth.bootstrap_invite(db)
-    assert auth.bootstrap_invite(db) == code  # restarting does not create more
     from concierge.main import create_app
     from concierge.services import Services
     from fastapi.testclient import TestClient
     s = Services(db=db, fetch_sessions=lambda u: [])
-    c = TestClient(create_app(s))
+    c = TestClient(create_app(s))  # starting the app prints the first-admin link
+    code = db.execute("SELECT code FROM invites WHERE used = 0 AND email IS NULL").fetchone()["code"]
     r = c.post(f"/api/invites/{code}/accept", json={"name": "Hugo", "email": "hugo@example.test", "password": PW})
     assert r.json()["is_admin"] is True and r.json()["id"] == owner["id"]
     assert len(c.get("/api/rules").json()) == 1  # their rules survived
     assert auth.bootstrap_invite(db) is None  # an account exists now: no more bootstrap links
+
+
+def test_first_admin_link_lasts_one_hour_and_a_restart_replaces_it(tmp_path):
+    from datetime import datetime, timezone
+    db = dbmod.connect(tmp_path / "c.db")
+    first = auth.bootstrap_invite(db)
+    left = datetime.fromisoformat(auth.get_invite(db, first)["expires_at"]) - datetime.now(timezone.utc)
+    assert 50 * 60 < left.total_seconds() <= 60 * 60
+    second = auth.bootstrap_invite(db)  # a restart
+    assert second != first and auth.get_invite(db, first) is None  # the old link is dead
+    assert auth.get_invite(db, second) is not None
+    assert db.execute("SELECT COUNT(*) FROM invites WHERE used = 0 AND email IS NULL").fetchone()[0] == 1
+
+
+def test_an_expired_first_admin_link_is_replaced_on_restart(tmp_path):
+    db = dbmod.connect(tmp_path / "c.db")
+    old = auth.bootstrap_invite(db)
+    db.execute("UPDATE invites SET expires_at = '2000-01-01T00:00:00+00:00' WHERE code = ?", (old,))
+    db.commit()
+    assert auth.get_invite(db, old) is None
+    assert auth.get_invite(db, auth.bootstrap_invite(db)) is not None
 
 
 def test_upgrade_from_0002_moves_snapshot_and_state_to_the_owner(tmp_path):

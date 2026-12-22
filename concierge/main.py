@@ -33,7 +33,7 @@ def create_app(services: Services | None = None, run_scheduler: bool = False) ->
     app.state.services = services or default_services()
     code = auth.bootstrap_invite(app.state.services.db)
     if code:  # nobody has an account yet: the first admin invite, shown in the add-on log only
-        print(f"FIRST SETUP: open {settings.PUBLIC_URL}/#/invite/{code} to create the admin account (valid 24 h)", flush=True)
+        print(f"FIRST SETUP: open {settings.PUBLIC_URL}/#/invite/{code} to create the admin account (valid 1 h; restart the add-on for a new link)", flush=True)
     for r in ROUTERS:
         app.include_router(r)
     web = Path(__file__).parent.parent / "web"
