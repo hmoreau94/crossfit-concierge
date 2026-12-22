@@ -99,12 +99,15 @@ def session(request: Request, s=Depends(svc)):
 
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, s=Depends(svc)):
-    key = (request.client.host if request.client else "?") + "|" + body.email
-    if auth.too_many_failures(key):
+    # Behind the Cloudflare tunnel every request comes from the tunnel's address, so use the visitor address it forwards.
+    ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
+    key = ip + "|" + body.email.lower()
+    if auth.too_many_failures(key) or auth.too_many_failures("email|" + body.email.lower(), 30):
         raise ApiError(429, "too_many", "Too many tries", "Wait a few minutes, then try again.")
     user = store.user_by_email(s.db, body.email)
     if not auth.verify_password(body.password, user["password_hash"] if user else None):
         auth.note_failure(key)
+        auth.note_failure("email|" + body.email.lower())  # a cap per account too, whoever the attacker's address looks like
         raise ApiError(401, "bad_login", "Wrong email or password", "Check them and try again.")
     auth.clear_failures(key)
     _set_cookie(response, auth.create_session(s.db, user["id"]))

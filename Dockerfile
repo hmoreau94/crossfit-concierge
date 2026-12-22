@@ -15,4 +15,7 @@ COPY --from=web /build/web ./web
 RUN pip install --no-cache-dir .
 ENV CONCIERGE_DATA=/data
 EXPOSE 8099
-CMD ["uvicorn", "concierge.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8099"]
+# Calendar feed URLs carry their secret token in the path, so requests are not access-logged.
+HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
+  CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8099/api/health', timeout=4)" || exit 1
+CMD ["uvicorn", "concierge.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8099", "--no-access-log"]
