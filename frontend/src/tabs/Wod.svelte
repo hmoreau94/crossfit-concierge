@@ -36,7 +36,7 @@
 
 <div class="days">
   {#each data?.days ?? [] as d}
-    <button class="d" class:on={day === d.date} aria-pressed={day === d.date} aria-label={DAY_SHORT[d.weekday] + " " + dayNum(d.date)} onclick={() => (day = d.date)}>
+    <button class={["d", day === d.date && "on"]} aria-pressed={day === d.date} aria-label={DAY_SHORT[d.weekday] + " " + dayNum(d.date)} onclick={() => (day = d.date)}>
       <small>{DAY_SHORT[d.weekday]}</small><strong>{dayNum(d.date)}</strong>
     </button>
   {/each}
@@ -45,7 +45,7 @@
   <span class="wknav"><button aria-label="Previous week" onclick={() => shift(-1)}>‹</button><button aria-label="Next week" onclick={() => shift(1)}>›</button></span>
 </div>
 <div class="chips tight flt">
-  {#each LEVELS as l}<button class="chip" class:on={app.level === l} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
+  {#each LEVELS as l}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
 </div>
 
 {#if current?.stale}

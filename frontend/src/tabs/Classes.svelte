@@ -52,11 +52,11 @@
 
 <div class="lbl step"><span>Pick a class to book every week</span></div>
 <div class="chips tight flt">
-  {#each types as t}<button class="chip" class:on={active.includes(t)} aria-pressed={active.includes(t)} onclick={() => toggle(t)}>{t}</button>{/each}
+  {#each types as t}<button class={["chip", active.includes(t) && "on"]} aria-pressed={active.includes(t)} onclick={() => toggle(t)}>{t}</button>{/each}
 </div>
 <div class="days">
   {#each DAY_SHORT as d, i}
-    <button class="d" class:on={dow === i} aria-pressed={dow === i} aria-label="{DAY_FULL[i]}, {app.rules.filter((r) => r.weekday === i).length} rules" onclick={() => (dow = i)}>
+    <button class={["d", dow === i && "on"]} aria-pressed={dow === i} aria-label="{DAY_FULL[i]}, {app.rules.filter((r) => r.weekday === i).length} rules" onclick={() => (dow = i)}>
       <small>{d}</small><span class="dots" aria-hidden="true">{#each Array(Math.min(app.rules.filter((r) => r.weekday === i).length, 3)) as _}<i></i>{/each}</span>
     </button>
   {/each}
@@ -75,8 +75,8 @@
         <div class="tm">{s.time}</div>
         <div class="opts">
           {#each s.classes as c (c.type)}
-            {@const r = ruleOf(dow, s.time, c.type)}
-            <button class="opt" class:on={!!r} aria-pressed={!!r} onclick={() => pick(dow, s.time, c.type)}>
+            {const r = $derived(ruleOf(dow, s.time, c.type))}
+            <button class={["opt", !!r && "on"]} aria-pressed={!!r} onclick={() => pick(dow, s.time, c.type)}>
               <span class="grow">
                 <span class="t">{c.type}</span>{#if c.type !== "CrossFit" && (c.names.length > 1 || c.names[0] !== c.type)}<span class="s"> · {c.names.length > 1 ? c.names.length + " kinds of class" : c.names[0]}</span>{/if}
                 {#if r?.exact_name}<span class="s" style="display:block">only “{r.exact_name}”</span>{/if}

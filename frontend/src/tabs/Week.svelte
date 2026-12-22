@@ -53,7 +53,7 @@
   <div class="lbl"><span>Next days</span><button onclick={() => (holiday = true)}>{app.pause.paused ? "Edit holiday" : "Holiday mode"}</button></div>
   <div class="card">
     {#each rows as { d, e }}
-      {@const [tone, glyph, txt] = PILL[e.status] ?? ["skip", "", e.status]}
+      {const [tone, glyph, txt] = $derived(PILL[e.status] ?? ["skip", "", e.status])}
       <div class="row">
         <div class="date"><small>{DAY_SHORT[(parseDay(d.date).getDay() + 6) % 7]}</small><strong>{dayNum(d.date)}</strong></div>
         <div class="grow"><div class="t">{label(e)}</div><div class="s">{e.note ?? e.time}</div></div>

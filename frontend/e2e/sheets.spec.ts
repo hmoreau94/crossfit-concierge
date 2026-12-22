@@ -1,26 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { noSheetNoInert, signIn, tab } from "./helpers";
 
 // Every bottom sheet must take real taps and close again. A sheet rendered inside the region that
 // Sheet.svelte makes inert used to open but ignore every tap and Escape (fixed in 0.3.6).
 // locator.tap() fails if another element covers the target or an inert ancestor swallows it, like a finger would.
 
-const ADMIN = { email: "qa-admin@example.test", password: "qa-password-123" };
-
-async function signIn(page: Page) {
-  await page.goto("/");
-  await page.getByLabel("Email").fill(ADMIN.email);
-  await page.getByLabel("Password").fill(ADMIN.password);
-  await page.locator("form").getByRole("button", { name: "Sign in" }).tap();
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  const gotIt = page.getByRole("button", { name: "Got it" });
-  if (await gotIt.isVisible().catch(() => false)) await gotIt.tap();
-}
-
-const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).tap();
-const noSheetNoInert = async (page: Page) => {
-  await expect(page.locator(".sheet")).toHaveCount(0);
-  await expect(page.locator("[inert]")).toHaveCount(0);
-};
 
 test.beforeEach(async ({ page }) => signIn(page));
 

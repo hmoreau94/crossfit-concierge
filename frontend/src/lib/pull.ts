@@ -2,7 +2,9 @@
 const THRESHOLD = 70;   // px of pull needed to trigger
 const MAX = 110;        // visual stop
 
-export function pullToRefresh(node: HTMLElement, opts: { onrefresh: () => Promise<void>; onpull: (px: number, busy: boolean) => void }) {
+// Used as {@attach pullToRefresh({...})} on the scrolling element; the returned function removes the listeners.
+export function pullToRefresh(opts: { onrefresh: () => Promise<void>; onpull: (px: number, busy: boolean) => void }) {
+  return (node: HTMLElement) => {
   let startY = 0, pulling = false, dist = 0, busy = false;
 
   const start = (e: TouchEvent) => {
@@ -33,10 +35,11 @@ export function pullToRefresh(node: HTMLElement, opts: { onrefresh: () => Promis
   node.addEventListener("touchmove", move, { passive: false });
   node.addEventListener("touchend", end);
   node.addEventListener("touchcancel", end);
-  return { destroy() {
+  return () => {
     node.removeEventListener("touchstart", start);
     node.removeEventListener("touchmove", move);
     node.removeEventListener("touchend", end);
     node.removeEventListener("touchcancel", end);
-  } };
+  };
+  };
 }

@@ -51,6 +51,6 @@ Report what is broken, with screenshots, and do not change code unless asked.
 ## Automated smoke tests
 
 `frontend/e2e/` holds Playwright specs that start this QA mode themselves (port 8100, so stop a manual one first) and
-drive it at iPhone size with real taps: sign in, then open and close every sheet. Run them with
+drive it at iPhone size with real taps: sign in, every tab (Today, This week, My classes, WOD), every sheet, pull to refresh, the member onboarding screen and sign out. Shared helpers are in `helpers.ts`. Run them with
 `cd frontend && npm run build && npm run e2e` (once: `npx playwright install chromium`; set `E2E_PYTHON` to the venv
 python if `python` is not it). CI runs them as the `e2e` job. Traces of a failed run are in `frontend/test-results/`.
