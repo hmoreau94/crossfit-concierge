@@ -82,3 +82,9 @@ label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)
 input{font:inherit;font-size:16px;padding:13px 14px;border-radius:14px;border:1px solid var(--line,#d8d8de);background:var(--card,#fff);color:inherit;min-height:48px}
 .err{color:var(--bad);font-size:14px}
 .btn.sm{min-height:36px;padding:6px 14px;font-size:14px;width:auto}
+
+.ptr{flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:height .2s}
+.ptr .spin{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--mut);border-top-color:transparent;display:block}
+.ptr.busy .spin{animation:ptr-spin .8s linear infinite;transform:none!important;opacity:1!important}
+@keyframes ptr-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ptr.busy .spin{animation:none}.ptr{transition:none}}

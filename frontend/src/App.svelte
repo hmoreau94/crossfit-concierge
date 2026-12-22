@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { app } from "./lib/state.svelte";
   import { ago } from "./lib/format";
+  import { pullToRefresh } from "./lib/pull";
   import Banners from "./components/Banners.svelte";
   import Auth from "./components/Auth.svelte";
   import Connect from "./components/Connect.svelte";
@@ -11,6 +12,7 @@
   import Wod from "./tabs/Wod.svelte";
 
   let profile = $state(false);
+  let pull = $state({ px: 0, busy: false });
   const titles = { w: "This week", c: "My classes", o: "WOD" } as const;
   const tabs = [
     { k: "w", label: "This week", icon: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/>' },
@@ -60,7 +62,10 @@
     </button>
   </header>
 
-  <main>
+  <div class="ptr" class:busy={pull.busy} style:height="{pull.px}px" aria-hidden="true">
+    <span class="spin" style:opacity={Math.min(1, pull.px / 70)} style:transform="rotate({pull.px * 4}deg)"></span>
+  </div>
+  <main use:pullToRefresh={{ onrefresh: () => app.pullRefresh(), onpull: (px, busy) => (pull = { px, busy }) }}>
     <Banners />
     {#if app.tab === "w"}<Week />{:else if app.tab === "c"}<Classes />{:else}<Wod />{/if}
   </main>

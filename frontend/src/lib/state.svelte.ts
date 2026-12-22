@@ -12,6 +12,9 @@ class Store {
   timetable = $state<Timetable | null>(null);
   health = $state<Health | null>(null);
   loading = $state(true);
+  /** Bumped by a manual pull-to-refresh so tabs with their own data (WOD) reload too. */
+  refreshTick = $state(0);
+  private lastPull = 0;
   offline = $state(false);
   /** A new service worker is installed and waiting. */
   updateReady = $state(false);
@@ -90,6 +93,15 @@ class Store {
     if (timetable) this.timetable = timetable;
     if (health) this.health = health;
     this.loading = false;
+  }
+
+  /** Manual refresh: reload everything (the week request also syncs with Deciplus, read-only). */
+  async pullRefresh() {
+    if (Date.now() - this.lastPull < 5000) return;  // ignore rapid repeat pulls
+    this.lastPull = Date.now();
+    await this.loadAll();
+    this.refreshTick++;
+    this.toast(this.offline ? "You’re offline. Showing saved data." : "Up to date");
   }
 
   async reloadRules() {
