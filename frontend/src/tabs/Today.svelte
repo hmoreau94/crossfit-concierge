@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, DAY_SHORT, isoToday, parseDay } from "../lib/format";
+  import { DAY_FULL, DAY_SHORT, dayNum, isoToday, parseDay } from "../lib/format";
   import WodBoard from "../components/WodBoard.svelte";
   import type { Block, Entry, WodDay } from "../lib/types";
 
@@ -113,8 +113,8 @@
     {#each later as { date, e, at }}
       {@const [tone, txt] = LABEL[e.status]}
       <div class="row">
-        <div class="date at"><small>{DAY_SHORT[(parseDay(date).getDay() + 6) % 7]}</small><strong>{e.time}</strong></div>
-        <div class="grow"><div class="t">{label(e)}</div></div>
+        <div class="date"><small>{DAY_SHORT[(parseDay(date).getDay() + 6) % 7]}</small><strong>{dayNum(date)}</strong></div>
+        <div class="grow"><div class="t">{label(e)}</div><div class="s">{e.time}</div></div>
         <span class="pill {tone}"><span aria-hidden="true">{tone === "ok" ? "✓" : "⏳"}</span>{txt}</span>
       </div>
     {/each}

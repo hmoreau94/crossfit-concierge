@@ -172,3 +172,10 @@ h1{font-size:28px;letter-spacing:-.035em}
 .btn.sm,.card .btn.sm{min-height:44px}
 .board .bt .tag,.board .tag{opacity:1}.board li.nt.cap{margin-top:0}
 .date.at{width:44px}.date.at strong{font-size:19px}
+
+/* Class picker: even vertical rhythm (label 10 chips 14 days 14 card) */
+.lbl.step{margin:28px 6px 10px}
+.lbl.step + .chips.tight{margin:0 0 14px;padding:0}
+.lbl.step + .chips.tight + .days{padding:0;margin:0 0 14px;gap:6px}
+.days .d{min-height:48px;border-radius:14px;gap:4px;box-shadow:none;background:var(--card)}
+.days .d.on{background:var(--dark)}
