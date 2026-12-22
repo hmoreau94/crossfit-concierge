@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- Better: opening the app or pulling to refresh several times in a row no longer asks the booking system for your schedule each time, so it stays fast and is less likely to get blocked.
+- Better: if the booking system asks the app to slow down, it now waits a few minutes before trying again instead of retrying straight away.
+
 ## 0.3.3
 
 - Fix: on a phone shared by two people, one account could briefly see the other's profile or data when offline. Account data is no longer saved for offline use, and signing in or out clears the old copy.
