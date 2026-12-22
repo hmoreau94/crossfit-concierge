@@ -22,6 +22,9 @@ class Store {
   toastText = $state("");
   level = $state(localStorage.getItem("level") ?? "Rx");
   units = $state<"kg" | "lb">((localStorage.getItem("units") as "kg" | "lb") ?? "kg");
+  /** Set once the person has been through (or skipped) the first-run steps. */
+  private setup = $state(localStorage.getItem("setup") === "1");
+  hintsSeen = $state<string[]>(JSON.parse(localStorage.getItem("hints") ?? "[]"));
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   toast(text: string) {
@@ -34,6 +37,21 @@ class Store {
   async applyUpdate() {
     const reg = await sw()?.getRegistration();
     reg?.waiting?.postMessage("SKIP_WAITING");
+  }
+
+  /** Existing members (connected, with rules) never see the first-run steps. */
+  setupDone(): boolean {
+    return this.setup || (!!this.me?.has_deciplus && this.rules.length > 0);
+  }
+
+  finishSetup() {
+    this.setup = true;
+    localStorage.setItem("setup", "1");
+  }
+
+  dismissHint(id: string) {
+    this.hintsSeen = [...this.hintsSeen, id];
+    localStorage.setItem("hints", JSON.stringify(this.hintsSeen));
   }
 
   setLevel(l: string) {

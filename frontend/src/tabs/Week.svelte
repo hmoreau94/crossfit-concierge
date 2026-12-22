@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Empty from "../components/Empty.svelte";
+  import Skeleton from "../components/Skeleton.svelte";
+  import Hint from "../components/Hint.svelte";
   import { app } from "../lib/state.svelte";
   import { DAY_SHORT, dayNum, parseDay, ruleText } from "../lib/format";
   import Holiday from "../components/Holiday.svelte";
@@ -29,7 +32,7 @@
 </script>
 
 {#if app.loading && !app.week}
-  <div class="card empty"><b>Loading…</b></div>
+  <Skeleton kind="rows" n={4} />
 {:else}
   <div class="card hero">
     <div class="ring" role="img" aria-label="{good} of {rows.length} classes booked or planned">
@@ -57,7 +60,7 @@
         <span class="pill {tone}"><span aria-hidden="true">{glyph}</span>{txt}</span>
       </div>
     {:else}
-      <div class="empty"><b>Nothing planned</b>{app.rules.length ? "No class matches your rules in the next days." : "Add a rule in My classes."}</div>
+      <Empty icon="calendar" title="Nothing planned" text={app.rules.length ? "No class matches your rules in the next days." : "Add a rule and the app will plan your week."} action={app.rules.length ? "" : "Pick classes"} onaction={() => (app.tab = "c")} />
     {/each}
   </div>
 

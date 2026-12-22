@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Empty from "../components/Empty.svelte";
+  import Skeleton from "../components/Skeleton.svelte";
+  import Hint from "../components/Hint.svelte";
   import { app } from "../lib/state.svelte";
   import { DAY_FULL, DAY_SHORT, ruleText } from "../lib/format";
   import RuleSheet from "../components/RuleSheet.svelte";
@@ -43,7 +46,7 @@
       <span class="dw">{DAY_SHORT[r.weekday]}</span><span class="t">{r.time}</span><span class="s grow">{ruleText(r)}</span><span class="s">›</span>
     </button>
   {:else}
-    <div class="empty"><b>No rules yet</b>Pick a day below and tap a class.</div>
+    <Empty icon="calendar" title="No rules yet" text="Pick a day below and tap a class time. The app then books it every week." />
   {/each}
 </div>
 
@@ -60,11 +63,11 @@
 </div>
 
 {#if !app.timetable}
-  <div class="card empty"><b>Loading the timetable…</b></div>
+  <Skeleton kind="rows" n={4} />
 {:else if !(app.timetable.days[String(dow)] ?? []).length}
-  <div class="card empty"><b>No classes on {DAY_FULL[dow]}s</b>The gym doesn’t run usual classes that day.</div>
+  <Empty icon="moon" title="No classes on {DAY_FULL[dow]}s" text="The gym doesn’t run its usual classes that day. Try another day." />
 {:else if !slots.length}
-  <div class="card empty"><b>Nothing for these filters</b>Turn a type back on above.</div>
+  <Empty icon="barbell" title="Nothing for these filters" text="Turn a class type back on above." />
 {:else}
   <div class="card tight">
     {#each slots as s (s.time)}

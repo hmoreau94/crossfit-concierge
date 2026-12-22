@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Empty from "../components/Empty.svelte";
+  import Skeleton from "../components/Skeleton.svelte";
+  import Hint from "../components/Hint.svelte";
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/state.svelte";
@@ -54,13 +57,13 @@
 {/if}
 
 {#if !data}
-  <div class="card empty"><b>Loading…</b></div>
+  <Skeleton kind="board" n={4} />
 {:else if current?.gym_closed}
-  <div class="card empty"><b>Gym closed</b>No workout today.</div>
+  <Empty icon="moon" title="Gym closed" text="No workout that day." />
 {:else if !current?.published}
-  <div class="card empty"><b>Not published yet</b>It usually appears the evening before.</div>
+  <Empty icon="clock" title="Not published yet" text="The gym usually posts it the evening before. Pull down to check again." />
 {:else if !blocks.length}
-  <div class="card empty"><b>Nothing for {app.level} today</b>Try another level.</div>
+  <Empty icon="barbell" title="Nothing for {app.level} that day" text="Try another level above." />
 {:else}
   <WodBoard {blocks} units={app.units} warmup={current.warmup} />
 {/if}
