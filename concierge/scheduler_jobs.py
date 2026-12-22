@@ -1,0 +1,62 @@
+"""APScheduler wiring. State is rebuilt from SQLite at startup, so a restart loses nothing.
+
+Jobs:
+  sync  every SYNC_EVERY_MIN minutes: engine tick (read-only sync + dry-run log)
+  open-<session id>  one-shot at each upcoming bookable_at that matches a rule, so a booking would happen on the minute
+"""
+import logging
+from datetime import timedelta
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.date import DateTrigger
+from apscheduler.triggers.interval import IntervalTrigger
+
+from . import engine, settings, store
+from .services import Services
+from .week import day_entries, WOULD_BOOK, WOULD_WAITLIST
+
+log = logging.getLogger("concierge.scheduler")
+
+
+def pending_openings(s: Services) -> list:
+    """Sessions that match an enabled rule and open for booking in the future, inside the MAX_DAYS horizon."""
+    raw = store.latest_snapshot(s.db)
+    if not raw:
+        return []
+    now, sessions = s.now(), s.sessions_from(raw)
+    found = {}
+    for u in s.db.execute("SELECT * FROM users").fetchall():
+        rules = store.enabled_rules(s.db, u["id"])
+        from datetime import date
+        paused = date.fromisoformat(u["paused_until"]) if u["paused_until"] else None
+        for day in sorted({x.start.date() for x in sessions}):
+            if (day - now.date()).days > settings.MAX_DAYS + 7:
+                continue
+            for e in day_entries(day, rules, sessions, paused, now):
+                if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and e.session.bookable_at > now:
+                    found[e.session.id] = e.session
+    return sorted(found.values(), key=lambda x: x.bookable_at)
+
+
+def rebuild(sched: BackgroundScheduler, s: Services) -> int:
+    """Drop and recreate the one-shot jobs from the database. Returns how many were scheduled."""
+    for job in sched.get_jobs():
+        if job.id.startswith("open-"):
+            job.remove()
+    sessions = pending_openings(s)
+    for x in sessions:
+        sched.add_job(engine.tick, DateTrigger(run_date=x.bookable_at + timedelta(seconds=1)), args=[s],
+                      id=f"open-{x.id}", replace_existing=True, misfire_grace_time=300, name=f"{x.type} {x.start:%a %d %H:%M}")
+    return len(sessions)
+
+
+def build_scheduler(s: Services, start: bool = True) -> BackgroundScheduler:
+    sched = BackgroundScheduler(timezone=settings.TIMEZONE)
+    sched.add_job(lambda: (engine.tick(s), rebuild(sched, s)), IntervalTrigger(minutes=settings.SYNC_EVERY_MIN),
+                  id="sync", replace_existing=True, max_instances=1, coalesce=True, misfire_grace_time=120)
+    rebuild(sched, s)  # state from the last snapshot, before the first sync even runs
+    if start:
+        sched.start()
+        sched.add_job(lambda: (engine.tick(s), rebuild(sched, s)), id="startup", misfire_grace_time=60)
+    s.scheduler = sched
+    return sched
