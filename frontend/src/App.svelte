@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sw } from "./lib/sw";
   import { onMount } from "svelte";
   import { app } from "./lib/state.svelte";
   import { ago } from "./lib/format";
@@ -6,13 +7,15 @@
   import Auth from "./components/Auth.svelte";
   import Connect from "./components/Connect.svelte";
   import Profile from "./components/Profile.svelte";
+  import Today from "./tabs/Today.svelte";
   import Week from "./tabs/Week.svelte";
   import Classes from "./tabs/Classes.svelte";
   import Wod from "./tabs/Wod.svelte";
 
   let profile = $state(false);
-  const titles = { w: "This week", c: "My classes", o: "WOD" } as const;
+  const titles = { t: "Today", w: "This week", c: "My classes", o: "WOD" } as const;
   const tabs = [
+    { k: "t", label: "Today", icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
     { k: "w", label: "This week", icon: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/>' },
     { k: "c", label: "My classes", icon: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>' },
     { k: "o", label: "WOD", icon: '<path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/>' },
@@ -31,7 +34,7 @@
     const resume = () => {
       if (document.visibilityState !== "visible") return;
       if (app.me) app.loadAll();
-      navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+      sw()?.getRegistration().then((r) => r?.update()).catch(() => {});
     };
     window.addEventListener("online", back);
     document.addEventListener("visibilitychange", resume);
@@ -62,7 +65,7 @@
 
   <main>
     <Banners />
-    {#if app.tab === "w"}<Week />{:else if app.tab === "c"}<Classes />{:else}<Wod />{/if}
+    {#if app.tab === "t"}<Today />{:else if app.tab === "w"}<Week />{:else if app.tab === "c"}<Classes />{:else}<Wod />{/if}
   </main>
 
   <nav aria-label="Main">
