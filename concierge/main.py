@@ -6,10 +6,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import errors, routes_rules, routes_wod, routes_week, settings
+from . import errors, routes_calendar, routes_rules, routes_wod, routes_week, settings
 from .services import Services
 
-ROUTERS = [routes_rules.router, routes_week.router, routes_wod.router]
+ROUTERS = [routes_rules.router, routes_week.router, routes_wod.router, routes_calendar.router]
 
 
 def create_app(services: Services | None = None, run_scheduler: bool = False) -> FastAPI:
