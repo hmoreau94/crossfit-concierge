@@ -6,7 +6,7 @@
   ] as const;
 </script>
 
-<div class="opts" role="group" aria-label="Measurement system">
+<div class="units" role="group" aria-label="Measurement system">
   {#each OPTS as o (o.id)}
     <button aria-pressed={app.units === o.id} onclick={() => app.setUnits(o.id)}>
       <b>{o.name} <em>{o.ex}</em></b><span>{o.text}</span>
