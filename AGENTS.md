@@ -32,6 +32,10 @@ CI (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 
 Run the same checks locally before pushing.
 
+## QA mode
+
+`python -m concierge.qa` runs the app on fixtures with seeded logins and a fixed clock (see `docs/QA.md`). Use it for any UI or API check; never QA against real credentials or the production data.
+
 ## Git workflow
 
 - Never push to `main`. Always: branch, commit, push, PR.
