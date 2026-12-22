@@ -27,8 +27,6 @@ def _load_ha_options(path: Path) -> None:
         return
     mapping = {
         "dry_run": ("CONCIERGE_DRY_RUN", lambda v: "1" if v else "0"),
-        "deciplus_email": ("DECIPLUS_EMAIL", str),
-        "deciplus_password": ("DECIPLUS_PASSWORD", str),
         "public_url": ("CONCIERGE_PUBLIC_URL", str),
         "timezone": ("CONCIERGE_TZ", str),
     }
@@ -55,6 +53,4 @@ MIN_DAYS = int(os.environ.get("CONCIERGE_MIN_DAYS", "3"))  # booking window, day
 MAX_DAYS = int(os.environ.get("CONCIERGE_MAX_DAYS", "10"))
 STALE_AFTER_MIN = int(os.environ.get("CONCIERGE_STALE_AFTER_MIN", "30"))  # older data is flagged stale
 SYNC_EVERY_MIN = int(os.environ.get("CONCIERGE_SYNC_EVERY_MIN", "10"))
-OWNER_EMAIL = os.environ.get("DECIPLUS_EMAIL", "")  # credentials: local .env only, never in git
-OWNER_PASSWORD = os.environ.get("DECIPLUS_PASSWORD", "")
 PUBLIC_URL = os.environ.get("CONCIERGE_PUBLIC_URL", "http://localhost:8099")

@@ -1,9 +1,11 @@
 // Small shared state: the data each tab shows, loaded once and refreshed after changes.
 import { api, ApiError } from "./api";
-import type { Health, Pause, Rule, Timetable, Week } from "./types";
+import type { Health, Me, Pause, Rule, Timetable, Week } from "./types";
 
 class Store {
   tab = $state<"w" | "c" | "o">("w");
+  /** undefined: not asked yet. null: signed out. */
+  me = $state<Me | null | undefined>(undefined);
   rules = $state<Rule[]>([]);
   pause = $state<Pause>({ paused: false, until: null });
   week = $state<Week | null>(null);
@@ -41,10 +43,32 @@ class Store {
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.offline) this.offline = true;
+        if (e.status === 401 && this.me) { this.me = null; return undefined; }  // session ended: back to sign-in
         this.toast(e.title + ". " + e.message);
       }
       return undefined;
     }
+  }
+
+  async start() {
+    try {
+      const s = await api.session();
+      this.me = s.authenticated ? s : null;
+    } catch {
+      this.offline = true; // keep the cached app usable; the session is checked again when we are back
+      this.me = undefined;
+    }
+    if (this.me) await this.loadAll();
+    else this.loading = false;
+  }
+
+  /** Forget everything that belongs to the last user (a phone can be shared). */
+  async signOut() {
+    await this.guard(api.logout);
+    this.me = null;
+    this.rules = []; this.week = null; this.health = null; this.timetable = null;
+    this.pause = { paused: false, until: null };
+    if ("caches" in window) await caches.delete("data-v1");
   }
 
   async loadAll() {

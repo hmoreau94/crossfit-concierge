@@ -7,7 +7,10 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from concierge import db as dbmod
+from cryptography.fernet import Fernet
+
+from concierge import auth, db as dbmod, store
+from concierge.secretbox import Box
 from concierge.main import create_app
 from concierge.services import Services
 
@@ -32,11 +35,10 @@ def no_network(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def no_credentials(monkeypatch):
-    from concierge import settings
+def fresh_rate_limit():
+    from concierge import auth
 
-    monkeypatch.setattr(settings, "OWNER_EMAIL", "")
-    monkeypatch.setattr(settings, "OWNER_PASSWORD", "")
+    auth._FAILS.clear()
 
 
 class Clock:
@@ -55,10 +57,25 @@ def clock():
 @pytest.fixture
 def services(tmp_path, clock):
     db = dbmod.connect(tmp_path / "c.db")
-    s = Services(db=db, fetch_sessions=lambda: RAW_SESSIONS, now=clock, user_email="me@example.test", user_name="Me")
+    s = Services(db=db, fetch_sessions=lambda user: RAW_SESSIONS, now=clock, user_email="me@example.test", user_name="Me",
+                 box=Box(Fernet.generate_key()), verify_login=lambda email, password: None)
     return s
+
+
+def sign_in(services, email="me@example.test", name="Me", admin=True, password="correct horse battery") -> TestClient:
+    """A test client already signed in as a user (created on the spot)."""
+    user = store.user_by_email(services.db, email) or store.create_user(services.db, email, name, auth.hash_password(password), admin)
+    c = TestClient(create_app(services))
+    c.cookies.set(auth.COOKIE, auth.create_session(services.db, user["id"]))
+    return c
 
 
 @pytest.fixture
 def client(services):
+    """Signed in as the admin 'me@example.test'."""
+    return sign_in(services)
+
+
+@pytest.fixture
+def anon(services):
     return TestClient(create_app(services))

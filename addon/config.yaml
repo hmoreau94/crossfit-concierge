@@ -1,5 +1,5 @@
 name: Crossfit Concierge
-version: "0.1.0"
+version: "0.2.0"
 slug: crossfit_concierge
 description: Auto-booking and WOD app for the gym (practice mode only for now)
 url: https://github.com/hmoreau94/crossfit-concierge
@@ -15,13 +15,9 @@ map:
   - data:rw
 options:
   dry_run: true
-  deciplus_email: ""
-  deciplus_password: ""
   public_url: "https://crossfit.moreau.my"
   timezone: "Europe/Paris"
 schema:
   dry_run: bool
-  deciplus_email: str?
-  deciplus_password: password?
   public_url: url
   timezone: str

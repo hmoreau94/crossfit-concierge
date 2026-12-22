@@ -20,12 +20,13 @@ log = logging.getLogger("concierge.scheduler")
 
 def pending_openings(s: Services) -> list:
     """Sessions that match an enabled rule and open for booking in the future, inside the MAX_DAYS horizon."""
-    raw = store.latest_snapshot(s.db)
-    if not raw:
-        return []
-    now, sessions = s.now(), s.sessions_from(raw)
+    now = s.now()
     found = {}
-    for u in s.db.execute("SELECT * FROM users").fetchall():
+    for u in store.all_users(s.db):
+        raw = store.latest_snapshot(s.db, u["id"])
+        if not raw:
+            continue
+        sessions = s.sessions_from(raw)
         rules = store.enabled_rules(s.db, u["id"])
         from datetime import date
         paused = date.fromisoformat(u["paused_until"]) if u["paused_until"] else None
@@ -34,8 +35,8 @@ def pending_openings(s: Services) -> list:
                 continue
             for e in day_entries(day, rules, sessions, paused, now):
                 if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and e.session.bookable_at > now:
-                    found[e.session.id] = e.session
-    return sorted(found.values(), key=lambda x: x.bookable_at)
+                    found[(u["id"], e.session.id)] = e.session
+    return sorted(found.values(), key=lambda x: (x.bookable_at, x.id))
 
 
 def rebuild(sched: BackgroundScheduler, s: Services) -> int:
@@ -44,10 +45,10 @@ def rebuild(sched: BackgroundScheduler, s: Services) -> int:
         if job.id.startswith("open-"):
             job.remove()
     sessions = pending_openings(s)
-    for x in sessions:
+    for x in {x.id: x for x in sessions}.values():
         sched.add_job(engine.tick, DateTrigger(run_date=x.bookable_at + timedelta(seconds=1)), args=[s],
                       id=f"open-{x.id}", replace_existing=True, misfire_grace_time=300, name=f"{x.type} {x.start:%a %d %H:%M}")
-    return len(sessions)
+    return len({x.id for x in sessions})
 
 
 def build_scheduler(s: Services, start: bool = True) -> BackgroundScheduler:

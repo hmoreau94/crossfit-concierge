@@ -31,3 +31,18 @@ export type Health = {
   ok: boolean; state: "ok" | "retrying" | "login" | "failed" | string; level: "ok" | "warn" | "bad" | string;
   title: string; message: string | null; dry_run: boolean; stale: boolean; last_sync: string | null;
 };
+
+export interface Me {
+  authenticated: true;
+  id: number;
+  name: string;
+  email: string;
+  is_admin: boolean;
+  has_deciplus: boolean;
+  deciplus_email: string | null;
+}
+
+export interface Admin {
+  users: { id: number; name: string; email: string; is_admin: boolean; has_deciplus: boolean; state: string | null }[];
+  invites: { code: string; email: string | null; name: string | null; expires_at: string }[];
+}

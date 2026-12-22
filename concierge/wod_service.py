@@ -74,7 +74,7 @@ def day_view(s: Services, day: date, sessions: list[Session]) -> dict:
 
 
 def week_view(s: Services, start: date, days: int = 7) -> dict:
-    raw = store.latest_snapshot(s.db)
+    raw = store.latest_snapshot(s.db)  # any user's copy: only used to tell whether the gym is open
     sessions = s.sessions_from(raw) if raw else []
     return {"track_id": wod.settings.BTWB_TRACK_ID, "units": "kg",
             "days": [day_view(s, start + timedelta(days=i), sessions) for i in range(days)]}

@@ -5,16 +5,15 @@ from concierge import settings
 
 
 def test_ha_options_map_to_env(tmp_path, monkeypatch):
-    for k in ("CONCIERGE_DRY_RUN", "DECIPLUS_EMAIL", "CONCIERGE_PUBLIC_URL"):
+    for k in ("CONCIERGE_DRY_RUN", "CONCIERGE_PUBLIC_URL"):
         monkeypatch.delenv(k, raising=False)
     f = tmp_path / "options.json"
-    f.write_text(json.dumps({"dry_run": True, "deciplus_email": "a@b.c", "deciplus_password": "", "public_url": "https://x.example"}))
+    f.write_text(json.dumps({"dry_run": True, "deciplus_email": "a@b.c", "deciplus_password": "leftover", "public_url": "https://x.example"}))
     settings._load_ha_options(f)
     assert os.environ["CONCIERGE_DRY_RUN"] == "1"
-    assert os.environ["DECIPLUS_EMAIL"] == "a@b.c"
+    assert "DECIPLUS_EMAIL" not in os.environ and "DECIPLUS_PASSWORD" not in os.environ  # credentials never come from options
     assert os.environ["CONCIERGE_PUBLIC_URL"] == "https://x.example"
-    assert "DECIPLUS_PASSWORD" not in os.environ or os.environ["DECIPLUS_PASSWORD"] != ""
-    for k in ("CONCIERGE_DRY_RUN", "DECIPLUS_EMAIL", "CONCIERGE_PUBLIC_URL"):
+    for k in ("CONCIERGE_DRY_RUN", "CONCIERGE_PUBLIC_URL"):
         monkeypatch.delenv(k, raising=False)
 
 

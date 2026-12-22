@@ -8,7 +8,6 @@ Shows what would be booked each week from your rules, the class timetable and th
 
 | Option | What it does |
 |---|---|
-| `deciplus_email` / `deciplus_password` | Your Deciplus login, used to read the timetable. Stored by Home Assistant with the app's options. |
 | `dry_run` | Keep on. Live booking is not implemented yet, so turning it off changes nothing. |
 | `public_url` | Address people use (the Cloudflare hostname). Used in calendar links. |
 | `timezone` | Gym timezone. |
@@ -20,3 +19,11 @@ The database lives in the app's `/data`, so Home Assistant backups include it.
 ## Reaching it
 
 The app listens on port 8099 inside Home Assistant. Expose it with a public hostname in the Cloudflare tunnel pointing at `http://<app-hostname>:8099` (the hostname is on the app's Info page).
+
+## First start and members
+
+Deciplus logins are **not** app options any more. Each member enters their own inside the app, where it is checked read-only and stored encrypted (key in `/data/secret.key`, back it up with the add-on).
+
+1. Start the app and open its **Log** tab. The first start prints a line `FIRST SETUP: open https://…/#/invite/<code>`. Open that link (valid 24 h) to create the admin account.
+2. In the app, Profile > Invite adds a friend: you get a one-time link (valid 7 days) to share by message.
+3. Each member opens their link, picks a password, then connects their Deciplus account.

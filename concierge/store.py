@@ -39,6 +39,50 @@ def rotate_calendar_token(db: sqlite3.Connection, user_id: int) -> str:
     return token
 
 
+def user_by_email(db: sqlite3.Connection, email: str) -> sqlite3.Row | None:
+    return db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+
+
+def all_users(db: sqlite3.Connection) -> list[sqlite3.Row]:
+    return db.execute("SELECT * FROM users ORDER BY id").fetchall()
+
+
+def create_user(db: sqlite3.Connection, email: str, name: str, password_hash: str, is_admin: bool) -> sqlite3.Row:
+    db.execute("INSERT INTO users (name, email, password_hash, is_admin, calendar_token) VALUES (?,?,?,?,?)",
+               (name, email, password_hash, int(is_admin), secrets.token_urlsafe(24)))
+    db.commit()
+    return user_by_email(db, email)
+
+
+def adopt_user(db: sqlite3.Connection, user_id: int, email: str, name: str, password_hash: str, is_admin: bool) -> sqlite3.Row:
+    db.execute("UPDATE users SET email = ?, name = ?, password_hash = ?, is_admin = ? WHERE id = ?",
+               (email, name, password_hash, int(is_admin), user_id))
+    db.commit()
+    return get_user(db, user_id)
+
+
+def delete_user(db: sqlite3.Connection, user_id: int) -> None:
+    db.execute("DELETE FROM users WHERE id = ?", (user_id,))  # rules, bookings, sessions, snapshots cascade
+    db.execute("DELETE FROM sync_state WHERE key LIKE ?", (f"u{user_id}:%",))
+    db.commit()
+
+
+def has_credentials(user) -> bool:
+    return bool(user["deciplus_email"] and user["deciplus_secret"])
+
+
+def set_deciplus(db: sqlite3.Connection, user_id: int, email: str, secret: bytes) -> None:
+    db.execute("UPDATE users SET deciplus_email = ?, deciplus_secret = ? WHERE id = ?", (email, secret, user_id))
+    db.commit()
+
+
+def clear_deciplus(db: sqlite3.Connection, user_id: int) -> None:
+    db.execute("UPDATE users SET deciplus_email = NULL, deciplus_secret = NULL WHERE id = ?", (user_id,))
+    db.execute("DELETE FROM user_snapshots WHERE user_id = ?", (user_id,))
+    db.execute("DELETE FROM sync_state WHERE key LIKE ?", (f"u{user_id}:%",))
+    db.commit()
+
+
 def set_pause(db: sqlite3.Connection, user_id: int, until: str | None) -> None:
     db.execute("UPDATE users SET paused_until = ? WHERE id = ?", (until, user_id))
     db.commit()
@@ -103,12 +147,18 @@ def list_bookings(db: sqlite3.Connection, user_id: int, statuses: tuple[str, ...
 
 # --- key/value sync state, snapshots, engine runs -----------------------------
 
-def get_state(db: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
-    row = db.execute("SELECT value FROM sync_state WHERE key = ?", (key,)).fetchone()
+def _k(key: str, user_id: int | None) -> str:
+    return f"u{user_id}:{key}" if user_id is not None else key
+
+
+def get_state(db: sqlite3.Connection, key: str, default: str | None = None, user_id: int | None = None) -> str | None:
+    """Engine-wide value, or one belonging to a user when user_id is given."""
+    row = db.execute("SELECT value FROM sync_state WHERE key = ?", (_k(key, user_id),)).fetchone()
     return row["value"] if row else default
 
 
-def set_state(db: sqlite3.Connection, **kv: str | None) -> None:
+def set_state(db: sqlite3.Connection, user_id: int | None = None, **kv: str | None) -> None:
+    kv = {_k(k, user_id): v for k, v in kv.items()}
     for k, v in kv.items():
         if v is None:
             db.execute("DELETE FROM sync_state WHERE key = ?", (k,))
@@ -117,15 +167,19 @@ def set_state(db: sqlite3.Connection, **kv: str | None) -> None:
     db.commit()
 
 
-def save_snapshot(db: sqlite3.Connection, taken_on: str, raw_sessions: list[dict]) -> None:
-    db.execute("DELETE FROM schedule_snapshots WHERE taken_on = ?", (taken_on,))
-    db.execute("INSERT INTO schedule_snapshots VALUES (?, ?)", (taken_on, json.dumps(raw_sessions)))
-    db.execute("DELETE FROM schedule_snapshots WHERE taken_on < date(?, '-60 days')", (taken_on,))
+def save_snapshot(db: sqlite3.Connection, user_id: int, taken_on: str, raw_sessions: list[dict]) -> None:
+    db.execute("DELETE FROM user_snapshots WHERE user_id = ? AND taken_on = ?", (user_id, taken_on))
+    db.execute("INSERT INTO user_snapshots VALUES (?, ?, ?)", (user_id, taken_on, json.dumps(raw_sessions)))
+    db.execute("DELETE FROM user_snapshots WHERE user_id = ? AND taken_on < date(?, '-60 days')", (user_id, taken_on))
     db.commit()
 
 
-def latest_snapshot(db: sqlite3.Connection) -> list[dict] | None:
-    row = db.execute("SELECT json FROM schedule_snapshots ORDER BY taken_on DESC LIMIT 1").fetchone()
+def latest_snapshot(db: sqlite3.Connection, user_id: int | None = None) -> list[dict] | None:
+    """A user's last schedule; without user_id the newest of anyone (the gym's timetable is the same for all)."""
+    if user_id is None:
+        row = db.execute("SELECT json FROM user_snapshots ORDER BY taken_on DESC, rowid DESC LIMIT 1").fetchone()
+    else:
+        row = db.execute("SELECT json FROM user_snapshots WHERE user_id = ? ORDER BY taken_on DESC LIMIT 1", (user_id,)).fetchone()
     return json.loads(row["json"]) if row else None
 
 
