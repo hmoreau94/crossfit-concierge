@@ -143,6 +143,12 @@ def accept_invite(code: str, body: AcceptIn, response: Response, s=Depends(svc))
     if not email:
         raise ApiError(422, "invalid", "Check your entry", "Enter your email address.", "email")
     h = auth.hash_password(body.password)
+    # Claim the invite first, in one statement: two simultaneous accepts must not both get through
+    # (the second would overwrite the first admin's password on an adopt).
+    claimed = s.db.execute("UPDATE invites SET used = 1 WHERE code = ? AND used = 0", (code,))
+    s.db.commit()
+    if claimed.rowcount != 1:
+        raise ApiError(404, "invite_invalid", "This invite doesn’t work", "It may have been used or expired. Ask for a new one.")
     try:
         if inv["user_id"]:  # first admin invite adopts the account that existed before sign-in
             user = store.adopt_user(s.db, inv["user_id"], email, body.name, h, bool(inv["is_admin"]))
@@ -150,11 +156,13 @@ def accept_invite(code: str, body: AcceptIn, response: Response, s=Depends(svc))
             if store.user_by_email(s.db, email):
                 raise ApiError(409, "exists", "You already have an account", "Sign in instead.", "email")
             user = store.create_user(s.db, email, body.name, h, bool(inv["is_admin"]))
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, ApiError) as e:
         s.db.rollback()
+        s.db.execute("UPDATE invites SET used = 0 WHERE code = ?", (code,))  # nothing was created: the invite stays usable
+        s.db.commit()
+        if isinstance(e, ApiError):
+            raise
         raise ApiError(409, "exists", "You already have an account", "Sign in instead.", "email")
-    s.db.execute("UPDATE invites SET used = 1 WHERE code = ?", (code,))
-    s.db.commit()
     _set_cookie(response, auth.create_session(s.db, user["id"]))
     return me_out(s, user)
 
