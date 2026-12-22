@@ -184,7 +184,7 @@ def set_deciplus(body: DeciplusIn, s=Depends(svc), user=Depends(current_user)):
         raise ApiError(503, "retry", "Can’t reach Deciplus", "Try again in a few minutes.")
     store.set_deciplus(s.db, user["id"], body.email, s.box.encrypt(body.password))
     from . import sync
-    sync.sync_schedule(s, store.get_user(s.db, user["id"]))
+    sync.sync_schedule(s, store.get_user(s.db, user["id"]), force=True)
     return me_out(s, store.get_user(s.db, user["id"]))
 
 
