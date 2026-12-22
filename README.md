@@ -16,6 +16,8 @@ cp .env.example .env                     # optional local settings (git-ignored)
 uvicorn concierge.main:app_factory --factory --port 8099
 ```
 
+To click through the whole app on fake data with seeded logins and a fixed clock, run `python -m concierge.qa` (see [`docs/QA.md`](docs/QA.md)).
+
 Open http://localhost:8099/docs for the API. Data lives in `./data/concierge.db` (override with `CONCIERGE_DATA`). Without credentials the API still runs: `/api/health` reports the `login` state.
 
 ## API
@@ -59,4 +61,4 @@ npm run build    # writes ../web
 npm run icons    # regenerate placeholder app icons
 ```
 
-Three tabs: This week (dry-run decisions, holiday mode, calendar link), My classes (usual timetable, tap a slot to make a rule), WOD (by level, kg/lb). Installable (manifest + service worker); API reads fall back to the last answer when offline and edits are disabled. Not built yet: invite login, push notifications, cancel button (no cancel endpoint, by design while in dry-run).
+Four tabs: Today (next class and today's workout), This week (dry-run decisions, holiday mode, calendar link), My classes (usual timetable, tap a slot to make a rule), WOD (by level; Metric or Imperial is a per-user profile setting). Installable (manifest + service worker); API reads fall back to the last answer when offline and edits are disabled. Account-specific answers (`/api/session`, `/api/admin/*`, `/api/me*`) are never cached, because one phone can hold several accounts. Not built yet: push notifications, cancel button (no cancel endpoint, by design while in dry-run).
