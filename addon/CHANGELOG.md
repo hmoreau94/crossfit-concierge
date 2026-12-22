@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+
+- Better: the setup link for the first admin account now works for one hour only, and a fresh one is printed in the Log tab each time the add-on starts. If it has expired, restart the add-on.
+- Better: the app now runs with fewer privileges inside its container, for extra safety.
+
 ## 0.3.4
 
 - Better: opening the app or pulling to refresh several times in a row no longer asks the booking system for your schedule each time, so it stays fast and is less likely to get blocked.
