@@ -5,7 +5,7 @@ Jobs:
   open-<session id>  one-shot at each upcoming bookable_at that matches a rule, so a booking would happen on the minute
 """
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.date import DateTrigger
@@ -23,19 +23,21 @@ def pending_openings(s: Services) -> list:
     now = s.now()
     found = {}
     for u in store.all_users(s.db):
-        raw = store.latest_snapshot(s.db, u["id"])
-        if not raw:
-            continue
-        sessions = s.sessions_from(raw)
-        rules = store.enabled_rules(s.db, u["id"])
-        from datetime import date
-        paused = date.fromisoformat(u["paused_until"]) if u["paused_until"] else None
-        for day in sorted({x.start.date() for x in sessions}):
-            if (day - now.date()).days > settings.MAX_DAYS + 7:
+        try:
+            raw = store.latest_snapshot(s.db, u["id"])
+            if not raw:
                 continue
-            for e in day_entries(day, rules, sessions, paused, now):
-                if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and e.session.bookable_at > now:
-                    found[(u["id"], e.session.id)] = e.session
+            sessions = s.sessions_from(raw)
+            rules = store.enabled_rules(s.db, u["id"])
+            paused = date.fromisoformat(u["paused_until"]) if u["paused_until"] else None
+            for day in sorted({x.start.date() for x in sessions}):
+                if (day - now.date()).days > settings.MAX_DAYS + 7:
+                    continue
+                for e in day_entries(day, rules, sessions, paused, now):
+                    if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and e.session.bookable_at > now:
+                        found[(u["id"], e.session.id)] = e.session
+        except Exception:
+            log.exception("could not plan openings for user %s; continuing with the others", u["id"])
     return sorted(found.values(), key=lambda x: (x.bookable_at, x.id))
 
 
@@ -51,13 +53,21 @@ def rebuild(sched: BackgroundScheduler, s: Services) -> int:
     return len({x.id for x in sessions})
 
 
+def _tick_and_rebuild(sched: BackgroundScheduler, s: Services) -> None:
+    """A failing tick must not skip the rebuild: the one-shot openings still need to exist."""
+    try:
+        engine.tick(s)
+    finally:
+        rebuild(sched, s)
+
+
 def build_scheduler(s: Services, start: bool = True) -> BackgroundScheduler:
     sched = BackgroundScheduler(timezone=settings.TIMEZONE)
-    sched.add_job(lambda: (engine.tick(s), rebuild(sched, s)), IntervalTrigger(minutes=settings.SYNC_EVERY_MIN),
+    sched.add_job(lambda: _tick_and_rebuild(sched, s), IntervalTrigger(minutes=settings.SYNC_EVERY_MIN),
                   id="sync", replace_existing=True, max_instances=1, coalesce=True, misfire_grace_time=120)
     rebuild(sched, s)  # state from the last snapshot, before the first sync even runs
     if start:
         sched.start()
-        sched.add_job(lambda: (engine.tick(s), rebuild(sched, s)), id="startup", misfire_grace_time=60)
+        sched.add_job(lambda: _tick_and_rebuild(sched, s), id="startup", misfire_grace_time=60)
     s.scheduler = sched
     return sched
