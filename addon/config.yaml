@@ -1,17 +1,27 @@
 name: Crossfit Concierge
 version: "0.1.0"
 slug: crossfit_concierge
-description: Auto-booking and WOD app for the gym
+description: Auto-booking and WOD app for the gym (practice mode only for now)
+url: https://github.com/hmoreau94/crossfit-concierge
 arch: [aarch64, amd64]
 image: ghcr.io/hmoreau94/crossfit-concierge
 startup: application
 boot: auto
 init: false
+# Reached through the Cloudflare tunnel at http://<app-hostname>:8099, so no port is published on the host.
 ports:
   8099/tcp: null
 map:
   - data:rw
 options:
   dry_run: true
+  deciplus_email: ""
+  deciplus_password: ""
+  public_url: "https://crossfit.moreau.my"
+  timezone: "Europe/Paris"
 schema:
   dry_run: bool
+  deciplus_email: str?
+  deciplus_password: password?
+  public_url: url
+  timezone: str
