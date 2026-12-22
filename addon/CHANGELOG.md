@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3
+
+- Fix: on a phone shared by two people, one account could briefly see the other's profile or data when offline. Account data is no longer saved for offline use, and signing in or out clears the old copy.
+- Fix: if you already have a class booked later in the day, the app no longer suggests booking an earlier one on top of it.
+- Fix: a problem with one member's account no longer stops everyone else's schedule from updating.
+- Fix: an update that is interrupted halfway can no longer leave the app unable to start.
+
 ## 0.3.2
 
 - Fix: the class options on My classes were too big since 0.3.1; they are back to their compact size.
