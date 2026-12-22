@@ -148,6 +148,7 @@ def accept_invite(code: str, body: AcceptIn, response: Response, s=Depends(svc))
                 raise ApiError(409, "exists", "You already have an account", "Sign in instead.", "email")
             user = store.create_user(s.db, email, body.name, h, bool(inv["is_admin"]))
     except sqlite3.IntegrityError:
+        s.db.rollback()
         raise ApiError(409, "exists", "You already have an account", "Sign in instead.", "email")
     s.db.execute("UPDATE invites SET used = 1 WHERE code = ?", (code,))
     s.db.commit()
