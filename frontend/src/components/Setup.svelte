@@ -1,5 +1,6 @@
 <script lang="ts">
   import Connect from "./Connect.svelte";
+  import UnitsPicker from "./UnitsPicker.svelte";
   import { app } from "../lib/state.svelte";
 
   const LEVELS = ["Rx", "Intermediate", "Beginner", "Masters 55+", "At-Home"];
@@ -29,11 +30,8 @@
     <div class="chips" role="group" aria-label="Level">
       {#each LEVELS as l (l)}<button class="chip" class:on={app.level === l} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
     </div>
-    <h2 class="h-s" style="margin-top:8px">Weights in</h2>
-    <div class="seg" role="group" aria-label="Units">
-      <button class:on={app.units === "kg"} aria-pressed={app.units === "kg"} onclick={() => app.setUnits("kg")}>kg</button>
-      <button class:on={app.units === "lb"} aria-pressed={app.units === "lb"} onclick={() => app.setUnits("lb")}>lb</button>
-    </div>
+    <h2 class="h-s" style="margin-top:8px">Measurement system</h2>
+    <UnitsPicker />
     <button class="btn" onclick={() => (step = 3)}>Continue</button>
   {:else}
     <h1>Pick your classes</h1>

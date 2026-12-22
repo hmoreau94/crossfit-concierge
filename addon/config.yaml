@@ -1,5 +1,5 @@
 name: Crossfit Concierge
-version: "0.3.0"
+version: "0.3.1"
 slug: crossfit_concierge
 description: Auto-booking and WOD app for the gym (practice mode only for now)
 url: https://github.com/hmoreau94/crossfit-concierge

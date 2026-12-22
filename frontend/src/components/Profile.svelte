@@ -1,6 +1,7 @@
 <script lang="ts">
   import Sheet from "./Sheet.svelte";
   import Connect from "./Connect.svelte";
+  import UnitsPicker from "./UnitsPicker.svelte";
   import { api } from "../lib/api";
   import type { Admin } from "../lib/types";
   import { app } from "../lib/state.svelte";
@@ -12,7 +13,7 @@
   let link = $state("");
   let current = $state("");
   let next = $state("");
-  let view = $state<"main" | "connect" | "password">("main");
+  let view = $state<"main" | "connect" | "password" | "units">("main");
 
   $effect(() => { if (app.me?.is_admin) api.admin().then((a) => (admin = a)).catch(() => {}); });
 
@@ -48,6 +49,10 @@
   {#if view === "connect"}
     <Connect onclose={() => (view = "main")} />
     <button class="btn g" onclick={() => (view = "main")}>Back</button>
+  {:else if view === "units"}
+    <h2>Measurement system</h2>
+    <UnitsPicker />
+    <button class="btn g" onclick={() => (view = "main")}>Back</button>
   {:else if view === "password"}
     <form onsubmit={pw}>
       <h2>Change password</h2>
@@ -66,7 +71,7 @@
       <div class="row"><div class="grow"><div class="t">Deciplus</div><div class="s">{app.me?.has_deciplus ? app.me.deciplus_email : "Not connected"}</div></div>
         <button class="btn g sm" onclick={() => (view = "connect")}>{app.me?.has_deciplus ? "Change" : "Connect"}</button></div>
       <div class="row"><div class="grow t">Default level</div><div class="s">{app.level}</div></div>
-      <div class="row"><div class="grow t">Units</div><div class="s">{app.units}</div></div>
+      <button class="row" onclick={() => (view = "units")}><div class="grow"><div class="t">Measurement system</div><div class="s">{app.units === "metric" ? "Metric (kg, m)" : "Imperial (lb, ft)"}</div></div><span class="s" aria-hidden="true">›</span></button>
       <div class="row"><div class="grow"><div class="t">Notifications</div><div class="s">Coming soon</div></div></div>
     </div>
     {#if app.me?.is_admin && admin}

@@ -19,7 +19,7 @@ export type Timetable = { types: string[]; days: Record<string, { time: string; 
 
 export type Block = {
   kind: "wod" | "strength" | "skill" | "event" | string; name: string; text: string; levels: string[];
-  text_metric: string; name_metric: string;
+  text_metric: string; name_metric: string; text_imperial?: string; name_imperial?: string; variant?: string;
 };
 export type WodDay = {
   date: string; weekday: number; gym_closed: boolean; published: boolean; warmup?: string | null; stale?: boolean;

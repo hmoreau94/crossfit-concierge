@@ -1,4 +1,4 @@
-"""WOD for the app: cached BTWB main track, grouped by day and level, with kg conversion.
+"""WOD for the app: cached BTWB main track, grouped by day and level, with metric and imperial text.
 
 Past days are never refetched. Today and future days are refreshed when older than REFRESH_HOURS.
 If BTWB is down the cached copy is served and flagged stale; no cache means "not published yet".
@@ -56,6 +56,8 @@ def _block(b: wod.Block) -> dict:
     d["levels"] = list(b.levels)
     d["text_metric"] = wod.to_metric(b.text)
     d["name_metric"] = wod.to_metric(b.name)
+    d["text_imperial"] = wod.to_imperial(b.text)
+    d["name_imperial"] = wod.to_imperial(b.name)
     return d
 
 
