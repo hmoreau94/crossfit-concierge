@@ -2,15 +2,47 @@
 
 Self-hosted app for a small group of friends at one CrossFit gym: weekly auto-booking on Deciplus, and the WOD (BTWB track 817657) on a phone. Runs as a Home Assistant add-on on a Yellow, behind a Cloudflare tunnel, as an installable PWA.
 
-Status: skeleton. Dry-run is on by default: the engine reports what it would book and never books.
+**Status: backend in dry-run.** The engine reads the Deciplus schedule (login + get sessions only) and reports what it *would* book. It never books, cancels or joins a waitlist. `CONCIERGE_DRY_RUN` defaults to `1`, and no booking code exists yet.
 
-Plan and decisions: see the plan doc in the old repo (`docs/plan-mobile-app-v2.md` on branch `feat/mobile-first-ui-plan`).
+Plan and decisions: [`docs/plan-mobile-app-v2.md`](docs/plan-mobile-app-v2.md). Mobile mock-up: [`docs/mockup/index.html`](docs/mockup/index.html).
+
+## Run it locally
 
 ```
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-pytest
-uvicorn concierge.main:app --port 8099
+pytest                                   # fixtures only, no network, no credentials
+cp .env.example .env                     # then fill DECIPLUS_EMAIL / DECIPLUS_PASSWORD (git-ignored)
+uvicorn concierge.main:app_factory --factory --port 8099
 ```
 
-Secrets (Deciplus passwords) are never committed: tests use recorded fixtures only.
+Open http://localhost:8099/docs for the API. Data lives in `./data/concierge.db` (override with `CONCIERGE_DATA`). Without credentials the API still runs: `/api/health` reports the `login` state.
+
+## API
+
+| Endpoint | What it does |
+|---|---|
+| `GET/POST /api/rules`, `PATCH/DELETE /api/rules/{id}` | Weekly rules: class type + weekday + time, optional exact class name, enabled flag |
+| `GET/PUT /api/pause` | Holiday pause with a return date (`until: null` resumes) |
+| `GET /api/week` | Next days, per rule: booked, would_book, waitlist, would_waitlist, skipped, closed, paused. Includes `stale` and `last_sync` |
+| `GET /api/wod`, `GET /api/wod/{day}` | Main track only, by day and level, kg conversion, cached. `warmup` is null unless an admin wrote one (`PUT /api/wod/{day}/warmup`) |
+| `GET /calendar/{token}.ics` | Per-user calendar feed; the random token is the credential. `GET /api/calendar`, `POST /api/calendar/rotate` |
+| `GET /api/health` | Engine state: `ok`, `retrying`, `login`, `failed`, same wording as the mock-up |
+
+Errors always look like `{"error": {"code", "title", "message", "field", "state"}}`.
+
+## Architecture
+
+One process, one SQLite file.
+
+- `concierge/deciplus.py`: the only code that talks to Deciplus (login, get sessions; raises `DeciplusAuthError`, `DeciplusRateLimited`, `DeciplusError`).
+- `concierge/sync.py`: read-only schedule sync into a snapshot table; records the engine state and failure count.
+- `concierge/week.py` and `concierge/rules.py`: pure functions that turn rules + sessions into decisions (one class per day, closed days skipped, pause respected). Shared by the API, the calendar and the engine.
+- `concierge/engine.py` and `concierge/scheduler_jobs.py`: dry-run tick and APScheduler jobs (a sync every 10 min plus a one-shot at each future `bookable_at`). The jobs are rebuilt from SQLite at startup.
+- `concierge/wod.py`, `concierge/wod_service.py`: BTWB parser and the cached, per-level view.
+- `concierge/db.py` and `concierge/migrations/*.sql`: plain SQL migrations applied at startup and recorded in `schema_migrations`.
+- `concierge/routes_*.py`: thin FastAPI routers. `services.py` holds the wiring so tests can inject a fake clock and fake fetchers.
+
+Single-owner mode for now: every route acts on one owner account. Invites and per-user Deciplus credentials (encrypted) come with the onboarding phase.
+
+Secrets (Deciplus password) come from a local, git-ignored `.env` or the add-on options. They are never committed or logged.
