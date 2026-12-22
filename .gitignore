@@ -5,5 +5,7 @@ __pycache__/
 data/
 .pytest_cache/
 node_modules/
+frontend/test-results/
+frontend/playwright-report/
 # PWA build output (npm run build in frontend/); the Docker image builds it
 web/
