@@ -59,7 +59,7 @@ def test_failures_fall_back_to_snapshot_and_flag_stale(client, services, clock):
     services.fetch_sessions = boom
     clock.value = clock.value.replace(hour=10)
     r = client.get("/api/week").json()
-    assert r["engine_state"] == "failed" and r["stale"] is True and r["age_minutes"] == 60
+    assert r["engine_state"] == "retrying" and r["stale"] is True and r["age_minutes"] == 60
     assert r["last_sync"].startswith("2026-12-22T09:00") and r["days"], "last snapshot still served"
 
 

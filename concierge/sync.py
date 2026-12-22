@@ -29,7 +29,7 @@ def sync_schedule(s: Services) -> str:
     except DeciplusRateLimited:
         state, note = "retrying", "Deciplus rate limit, backing off"
     except DeciplusError as e:
-        state, note = "failed", f"Deciplus error: {e}"[:300]
+        state, note = "retrying", f"Deciplus error: {e}"[:300]  # one hiccup is a retry; 3 in a row is "failed"
     else:
         store.save_snapshot(s.db, now.date().isoformat(), raw)
         store.set_state(s.db, last_sync_ok=now.isoformat(), engine_state="ok", engine_note="", consecutive_failures="0")

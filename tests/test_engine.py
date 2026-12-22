@@ -49,6 +49,8 @@ def test_failed_sync_does_nothing(services, clock):
         raise DeciplusError("down")
     services.fetch_sessions = boom
     assert engine.tick(services) == []
+    assert store.get_state(services.db, "engine_state") == "retrying"
+    engine.tick(services), engine.tick(services)
     assert store.get_state(services.db, "engine_state") == "failed"
 
 
