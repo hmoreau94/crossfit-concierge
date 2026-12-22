@@ -207,3 +207,18 @@ def test_upgrade_from_0002_moves_snapshot_and_state_to_the_owner(tmp_path):
     raw.close()
     db = dbmod.connect(tmp_path / "old.db")
     assert store.latest_snapshot(db, 1) == [1] and store.get_state(db, "engine_state", None, 1) == "ok"
+
+
+def test_rate_limit_uses_the_visitor_address_behind_the_tunnel(services, anon):
+    services_email = "a@example.test"
+    for _ in range(8):
+        anon.post("/api/login", json={"email": services_email, "password": "wrong"}, headers={"cf-connecting-ip": "1.1.1.1"})
+    blocked = anon.post("/api/login", json={"email": services_email, "password": "wrong"}, headers={"cf-connecting-ip": "1.1.1.1"})
+    other = anon.post("/api/login", json={"email": services_email, "password": "wrong"}, headers={"cf-connecting-ip": "2.2.2.2"})
+    assert blocked.status_code == 429 and other.status_code == 401  # another visitor behind the same tunnel is not locked out
+
+
+def test_one_account_cannot_be_guessed_from_many_addresses(services, anon):
+    codes = [anon.post("/api/login", json={"email": "a@example.test", "password": "wrong"}, headers={"cf-connecting-ip": f"9.9.9.{i}"}).status_code
+             for i in range(32)]
+    assert codes[:30] == [401] * 30 and codes[30:] == [429, 429]

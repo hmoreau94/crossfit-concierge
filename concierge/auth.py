@@ -109,11 +109,11 @@ _FAILS: dict[str, deque] = defaultdict(deque)
 MAX_FAILS, WINDOW = 8, 15 * 60
 
 
-def too_many_failures(key: str) -> bool:
+def too_many_failures(key: str, limit: int = MAX_FAILS) -> bool:
     q = _FAILS[key]
     while q and q[0] < time.monotonic() - WINDOW:
         q.popleft()
-    return len(q) >= MAX_FAILS
+    return len(q) >= limit
 
 
 def note_failure(key: str) -> None:
