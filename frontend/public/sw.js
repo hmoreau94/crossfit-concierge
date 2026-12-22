@@ -1,6 +1,8 @@
 // Offline support: the app shell is cached, API reads fall back to the last answer. Writes are never cached.
 const SHELL = "shell-v1";
-const DATA = "data-v1";
+const DATA = "data-v2"; // v2: drops answers cached before account data was kept out of the cache
+// Who the data belongs to is not part of the URL, so these are never cached (one phone can hold several accounts).
+const NEVER_CACHE = ["/api/session", "/api/admin/", "/api/me", "/api/invites/", "/api/login", "/api/logout"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.webmanifest"])));
@@ -9,6 +11,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("message", (e) => {
   if (e.data === "SKIP_WAITING") self.skipWaiting();
+  if (e.data === "CLEAR_DATA") e.waitUntil(caches.delete(DATA));
 });
 
 self.addEventListener("activate", (e) => {
@@ -25,7 +28,7 @@ self.addEventListener("fetch", (e) => {
     // Network first; the last good answer when offline. The page tells the user the data is old.
     e.respondWith(
       fetch(req).then((res) => {
-        if (res.ok) {
+        if (res.ok && !NEVER_CACHE.some((p) => url.pathname.startsWith(p))) {
           const copy = res.clone();
           caches.open(DATA).then((c) => c.put(req, copy));
         }

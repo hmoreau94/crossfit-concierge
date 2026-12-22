@@ -95,11 +95,14 @@ class Store {
 
   /** Forget everything that belongs to the last user (a phone can be shared). */
   async signOut() {
-    await this.guard(api.logout);
-    this.me = null;
-    this.rules = []; this.week = null; this.health = null; this.timetable = null;
-    this.pause = { paused: false, until: null };
-    if ("caches" in window) await caches.delete("data-v1");
+    try {
+      await this.guard(api.logout);
+    } finally {  // even when the server call fails: the next person on this phone must not see this account's data
+      this.me = null;
+      this.rules = []; this.week = null; this.health = null; this.timetable = null;
+      this.pause = { paused: false, until: null };
+      if ("caches" in window) await caches.delete("data-v2");
+    }
   }
 
   async loadAll() {
