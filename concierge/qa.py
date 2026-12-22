@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from cryptography.fernet import Fernet
 
-from . import auth, db as dbmod, store
+from . import auth, db as dbmod, store, sync
 from .main import create_app
 from .secretbox import Box
 from .services import Services
@@ -61,12 +61,15 @@ def build_services(data_dir: Path, now: datetime) -> Services:
     store.create_user(conn, MEMBER[0], MEMBER[1], auth.hash_password(QA_PW), False)  # no Deciplus: tests onboarding
     auth.create_invite(conn, "qa-invited@example.test", "QA Invited")
 
-    return Services(
+    services = Services(
         db=conn, fetch_sessions=lambda user: sessions, now=lambda: now, box=box,
         verify_login=lambda email, password: None,  # any Deciplus login "works"
         has_credentials=store.has_credentials,
         fetch_wod=lambda day: _btwb_raw(day, btwb),
     )
+    # No scheduler runs here, so do the first read-only sync up front: otherwise the app says "can't reach the booking system".
+    sync.sync_schedule(services, store.get_user(conn, admin["id"]))
+    return services
 
 
 def main() -> None:
