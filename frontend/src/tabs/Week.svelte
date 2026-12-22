@@ -60,7 +60,7 @@
         <span class="pill {tone}"><span aria-hidden="true">{glyph}</span>{txt}</span>
       </div>
     {:else}
-      <Empty icon="calendar" title="Nothing planned" text={app.rules.length ? "No class matches your rules in the next days." : "Add a rule and the app will plan your week."} action={app.rules.length ? "" : "Pick classes"} onaction={() => (app.tab = "c")} />
+      <Empty icon="calendar" title="Nothing planned" text={app.rules.length ? "No class matches your rules in the next days." : "Your week fills in once you add a rule."} />
     {/each}
   </div>
 
