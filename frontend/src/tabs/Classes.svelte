@@ -75,7 +75,7 @@
             {@const r = ruleOf(dow, s.time, c.type)}
             <button class="opt" class:on={!!r} onclick={() => pick(dow, s.time, c.type)}>
               <span class="grow">
-                <span class="t">{c.type}</span>{#if c.type !== "CrossFit"}<span class="s"> · {c.names.length > 1 ? c.names.length + " kinds of class" : c.names[0]}</span>{/if}
+                <span class="t">{c.type}</span>{#if c.type !== "CrossFit" && (c.names.length > 1 || c.names[0] !== c.type)}<span class="s"> · {c.names.length > 1 ? c.names.length + " kinds of class" : c.names[0]}</span>{/if}
                 {#if r?.exact_name}<span class="s" style="display:block">only “{r.exact_name}”</span>{/if}
               </span>
               <span class="chk" aria-hidden="true">✓</span>

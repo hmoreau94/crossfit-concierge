@@ -3,6 +3,7 @@
   import { api } from "../lib/api";
   import { app } from "../lib/state.svelte";
   import { DAY_FULL, DAY_SHORT, isoToday, parseDay } from "../lib/format";
+  import WodBoard from "../components/WodBoard.svelte";
   import type { Block, Entry, WodDay } from "../lib/types";
 
   const LIVE = ["booked", "would_book", "waitlist", "would_waitlist"];
@@ -53,47 +54,8 @@
   const label = (e: Entry) => e.name ?? e.type;
   const spots = (e: Entry) => (e.capacity && e.booked != null ? e.capacity - e.booked : null);
 
-  const blocks = $derived.by(() => {
-    const list: Block[] = wod?.by_level[app.level] ?? [];
-    return [...list].sort((a, b) => (ORDER[eff(a)] ?? 9) - (ORDER[eff(b)] ?? 9));
-  });
-  const text = (b: Block) => (app.units === "kg" ? b.text_metric : b.text);
-  const title = (b: Block) => (app.units === "kg" ? b.name_metric : b.name);
   const LEVELS = ["Rx", "Intermediate", "Beginner", "Masters 55+", "At-Home"];
-  type Line = { qty: string; rest: string; extra?: string; scheme?: boolean } | { note: string };
-  const QTY = /^\s*(\d+(?:\s?[x×]\s?\d+|[-–+/]\d+)*(?:\s?(?:m|cal|min|s)\b)?)\s+(\S.*)$/i;
-  const SCHEME = /^(.+?)\s+(\d+(?:-\d+){1,}|\d+\s?[x×]\s?\d+)(?:,\s*(.*))?$/i;
-  const TAIL = /^(.+?),\s*(\d+(?:\/\d+)?\s?(?:m|km|ft|cal|mi)\b)\s*$/i;
-  // "5 Pull-ups" -> qty | movement; "Row, 500 m" -> 500 m | Row; "…, 43/29 kg" -> load goes muted under the movement.
-  // Header lines ("3 rounds for time of:") and prose stay plain.
-  function lines(b: Block): Line[] {
-    const out: Line[] = [];
-    const ttl = title(b).replace(/\s*:\s*/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-    for (const raw of text(b).split("\n")) {
-      const l = raw.trim();
-      if (!l || l.replace(/\s+/g, " ").toLowerCase() === ttl) continue;
-      const sc = !l.endsWith(":") && l.match(SCHEME);
-      if (sc && !QTY.test(l)) { out.push({ qty: sc[2], rest: sc[1], extra: sc[3], scheme: true }); continue; }
-      const q = !l.endsWith(":") && l.match(QTY);
-      if (q) {
-        const i = q[2].indexOf(", ");
-        out.push(i > 0 ? { qty: q[1], rest: q[2].slice(0, i), extra: q[2].slice(i + 2) } : { qty: q[1], rest: q[2] });
-        continue;
-      }
-      const d = !l.endsWith(":") && l.match(TAIL);
-      out.push(d ? { qty: d[2], rest: d[1] } : { note: l });
-    }
-    return out;
-  }
-  // BTWB auto-names like "6 RFT: Turkish Get-ups, Box Step Overs, and 2 more" repeat the lines below: keep the label.
-  const short = (s: string) => {
-    s = s.replace(/\s+:/g, ":");
-    const i = s.indexOf(":");
-    return s.length > 38 && i > 0 ? s.slice(0, i).trim() : s;
-  };
-  const head = (l: string) => l.endsWith(":") || /^(AMRAP|EMOM|E\d+MOM|Tabata|\d+ rounds?\b)/i.test(l);
-  // BTWB tags a max-effort test ("Overhead Squat: 15 Rep Max") as a workout; with no movements to do, it is strength.
-  const eff = (b: Block) => (b.kind === "wod" && !lines(b).some((l) => "qty" in l) ? "strength" : b.kind);
+  const blocks = $derived<Block[]>(wod?.by_level[app.level] ?? []);
 </script>
 
 {#if app.loading && !app.week}
@@ -142,20 +104,7 @@
 {:else if !wod}
   <div class="card empty"><b>Loading…</b></div>
 {:else}
-  {#if wod.warmup}<details class="card board warm"><summary><span class="tag">Warm-up</span></summary><div class="wl-note">{wod.warmup}</div></details>{/if}
-  {#each blocks as b, i}
-    {@const k = eff(b)}
-    <section class="card board" class:main={k === "wod" && i === blocks.findIndex((x) => eff(x) === "wod")}>
-      <div class="bh"><span class="ki" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{#if k === "strength"}<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>{:else if k === "skill"}<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>{:else}<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3.5"/>{/if}</svg></span><div class="bt"><span class="tag">{KIND[k] ?? k}</span><h3 title={title(b)}>{short(title(b))}</h3></div></div>
-      <ul>
-        {#each lines(b) as l}
-          {#if "qty" in l && l.scheme}<li class="sc"><span>{l.rest}</span><b>{l.qty}</b>{#if l.extra}<small>{l.extra}</small>{/if}</li>
-          {:else if "qty" in l}<li class="mv"><b>{l.qty}</b><span>{l.rest}{#if l.extra}<small>{l.extra}</small>{/if}</span></li>
-          {:else}<li class="nt" class:hd={head(l.note)}>{l.note}</li>{/if}
-        {/each}
-      </ul>
-    </section>
-  {/each}
+  <WodBoard {blocks} units={app.units} warmup={wod.warmup} />
 {/if}
 
 {#if later.length}

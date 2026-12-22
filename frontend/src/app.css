@@ -124,3 +124,31 @@ input{font:inherit;font-size:16px;padding:13px 14px;border-radius:14px;border:1p
 .board.main .ki{width:36px;height:36px;border-radius:11px}
 .board .bt{min-width:0;display:flex;flex-direction:column;gap:1px}
 .board .bt .tag{font-size:9.5px;letter-spacing:.14em;opacity:.8}
+.board li.nt.cap{color:var(--ink);font-weight:600;font-size:13px}
+
+/* Denser, more premium type scale for the other screens (touch targets stay >= 44px) */
+html,body{font-size:16px;line-height:1.4}
+h1{font-size:28px;letter-spacing:-.035em}
+.cap{font-size:12.5px}
+.card{padding:14px 16px;border-radius:20px;margin:10px 0}
+.lbl{font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin:18px 6px 2px}
+.lbl button{font-size:13px;text-transform:none;letter-spacing:0}
+.row{min-height:52px;gap:12px}
+.t{font-weight:600;font-size:15.5px;letter-spacing:-.01em}.s{font-size:13px}
+.date{width:44px}.date small{font-size:11px;letter-spacing:.05em}.date strong{font-size:21px}
+.pill{font-size:12px;padding:4px 9px}
+.hero{gap:14px}.ring,.ring svg{width:68px;height:68px}.ring b{font-size:17px}
+.hero h2{font-size:17px}
+.tm{font-size:17px;width:54px}
+.opt{min-height:44px;border-radius:14px;padding:4px 8px 4px 12px;font-size:15px}
+.opt .chk{width:24px;height:24px;font-size:13px}
+.rule{min-height:48px;font-size:15px}.rule .dw{width:38px}
+.slot{padding:8px 0}
+.d{width:48px;min-height:58px;border-radius:16px}.d small{font-size:11px}.d strong{font-size:17px}
+.chip{font-size:14px;padding:0 14px}
+.seg.wk{margin:2px 0 6px}.seg.wk button{min-height:32px;font-size:13px}
+.banner{font-size:14px;padding:10px 12px;border-radius:16px}
+.empty{padding:22px 10px}.empty b{font-size:16px}
+.sheet h2{font-size:21px}
+.toast{font-size:14px}
+.seg.wk{width:fit-content;margin:2px 0 2px auto}.seg.wk button{flex:none;padding:0 16px}
