@@ -76,6 +76,9 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_un
                 for r in day_rules for s in todays if matches(r, s))
     for r in day_rules:
         s = next((x for x in todays if matches(r, x)), None)
+        if s is None and now and day == now.date() and r.time <= now.strftime("%H:%M"):
+            out.append(Entry(day, PAST, r, reason="past", note="Already took place today."))  # started: Deciplus no longer lists it
+            continue
         if s is None:
             out.append(Entry(day, SKIPPED, r, reason="no_such_class", note=f"No {r.type} at {r.time} this day."))
             continue

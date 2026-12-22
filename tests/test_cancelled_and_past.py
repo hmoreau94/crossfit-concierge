@@ -34,3 +34,12 @@ def test_manually_cancelled_class_is_skipped(services):
     assert mon.id in cancelled
     (e,) = day_entries(date(2026, 12, 29), [Rule(1, "07:00", "CrossFit")], SESSIONS, None, None, cancelled)
     assert e.status == "skipped" and e.reason == "cancelled"
+
+
+def test_started_morning_class_is_past_when_an_evening_class_remains():
+    now = datetime(2026, 12, 22, 10, 0, tzinfo=PARIS)
+    sessions = [s for s in SESSIONS if not (s.start.date() == date(2026, 12, 22) and s.start.hour < 10)]
+    sessions.append(Session(**{**SESSIONS[0].__dict__, "id": 999001, "start": datetime(2026, 12, 22, 18, 0, tzinfo=PARIS),
+                               "bookable_at": datetime(2026, 12, 20, 18, 0, tzinfo=PARIS), "activity_id": 1, "status": "available"}))
+    (e,) = day_entries(date(2026, 12, 22), [Rule(1, "07:00", "CrossFit")], sessions, None, now)
+    assert e.status == "past"
