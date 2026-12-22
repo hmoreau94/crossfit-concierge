@@ -1,0 +1,191 @@
+{
+ "2026-12-21": [
+  {
+   "section": "MAIN",
+   "title": "Rx'd",
+   "name": "6 RFT: Alternating Dumbbell Turkish Get-ups, Single Dumbbell Box Step Overs, and Alternating Dumbbell Snatches",
+   "desc": "6 rounds for time of:\n6 Alternating Dumbbell Turkish Get-ups, 50/35 lbs\n12 Single Dumbbell Box Step Overs, 50/35 lbs, 24/20 in\n24 Alternating Dumbbell Snatches, 50/35 lbs",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Intermediate / Masters 55+",
+   "name": "6 RFT: Alternating Dumbbell Turkish Get-ups, Single Dumbbell Box Step Overs, and Alternating Dumbbell Snatches",
+   "desc": "6 rounds for time of:\n6 Alternating Dumbbell Turkish Get-ups, 35/20 lbs\n12 Single Dumbbell Box Step Overs, 35/20 lbs, 24/20 in\n24 Alternating Dumbbell Snatches, 35/20 lbs",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Beginner",
+   "name": "6 RFT: Bodyweight Turkish Get-ups, Single Dumbbell Box Step Overs, and Alternating Dumbbell Snatches",
+   "desc": "6 rounds for time of:\n6 Bodyweight Turkish Get-ups\n9 Single Dumbbell Box Step Overs, 15/10 lbs, 12 in\n12 Alternating Dumbbell Snatches, 15/10 lbs",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Skill Work",
+   "name": "FQ: 100 Hollow Rocks",
+   "desc": "For quality:\n100 Hollow Rocks",
+   "instr": ""
+  }
+ ],
+ "2026-12-22": [
+  {
+   "section": "MAIN",
+   "title": "Rx'd / Intermediate / Beginner / Masters 55+",
+   "name": "Lifting: Shoulder Press, Push Press and Push Jerks",
+   "desc": "Shoulder Press 3-3-3-3-3, using heaviest weight per set\nPush Press 2-2-2-2-2, using heaviest weight per set\nPush Jerk 1-1-1-1-1, using heaviest weight per set",
+   "instr": ""
+  }
+ ],
+ "2026-12-23": [
+  {
+   "section": "MAIN",
+   "title": "Skill Work",
+   "name": "Back Squat : 5-5-5-5-5",
+   "desc": "Back Squat 5-5-5-5-5\n\nUse the heaviest weight you can for each set.\nRest as needed between sets.",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Rx'd",
+   "name": "5x 2 mins RemReps: Shuttle Runs and Back Squats",
+   "desc": "5 rounds, 2 mins each, for max reps of:\n10 Shuttle Runs, 50 ft\nmax reps in remaining time Back Squats, 225/155 lbs\nRest 2 mins",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Intermediate / Masters 55+",
+   "name": "5x 2 mins RemReps: Shuttle Runs and Back Squats",
+   "desc": "5 rounds, 2 mins each, for max reps of:\n10 Shuttle Runs, 50 ft\nmax reps in remaining time Back Squats, 155/105 lbs\nRest 2 mins",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Beginner",
+   "name": "5x 2 mins RemReps: Shuttle Runs and Back Squats",
+   "desc": "5 rounds, 2 mins each, for max reps of:\n7 Shuttle Runs, 50 ft\nmax reps in remaining time Back Squats, 45/35 lbs\nRest 2 mins",
+   "instr": ""
+  }
+ ],
+ "2026-12-24": [
+  {
+   "section": "MAIN",
+   "title": "Rx'd",
+   "name": "AMRAP 20 mins: Toes-to-bars, Single Arm Dumbbell Hang Clean & Jerks and Row Calories",
+   "desc": "Complete as many rounds as possible in 20 mins of:\n8 Toes-to-bars\n5 L/5 R Single Arm Dumbbell Hang Clean & Jerks, 50/35 lbs\n14/12 Row Calories",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Intermediate",
+   "name": "AMRAP 20 mins: Hanging Knee Raises, Single Arm Dumbbell Hang Clean & Jerks, and Row Calories",
+   "desc": "Complete as many rounds as possible in 20 mins of:\n8 Hanging Knee Raises\n10 Single Arm Dumbbell Hang Clean & Jerks, 35/20 lbs\n14/12 Row Calories",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Beginner",
+   "name": "AMRAP 20 mins: Hanging Knee Raises, Single Arm Dumbbell Hang Clean & Jerks, and Row Calories",
+   "desc": "Complete as many rounds as possible in 20 mins of:\n8 Hanging Knee Raises\n10 Single Arm Dumbbell Hang Clean & Jerks, 20/10 lbs\n10/8 Row Calories",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "At-Home",
+   "name": "AMRAP 20 mins: V-ups, Single Arm Dumbbell Hang Clean & Jerks, and Alternating Single Dumbbell Box Step-ups",
+   "desc": "Complete as many rounds as possible in 20 mins of:\n8 V-ups\n10 Single Arm Dumbbell Hang Clean & Jerks, 50/35 lbs\n14 Alternating Single Dumbbell Box Step-ups, 50/35 lbs, 20 in",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Masters 55+",
+   "name": "AMRAP 20 mins: Toes-to-bars, Single Arm Dumbbell Hang Clean & Jerks, and Row Calories",
+   "desc": "Complete as many rounds as possible in 20 mins of:\n8 Toes-to-bars\n10 Single Arm Dumbbell Hang Clean & Jerks, 35/20 lbs\n14/12 Row Calories",
+   "instr": ""
+  }
+ ],
+ "2026-12-25": [
+  {
+   "section": "MAIN",
+   "title": "Rx'd / Intermediate / At-Home",
+   "name": "241225",
+   "desc": "12 rounds for time, starting with 1 and adding a movement each round:\n1 Wall Walk\n2 Candlesticks\n3 Burpees\n4 Push-ups\n5 Walking Lunges\n6 Air Squats\n7 Sit-ups\n8 Jumping Squats\n9 Jumping Lunges\n10 Broad Jumps\n11 Handstand Push-ups\n12 Single Leg Squats\n\nIn round 1 perform 1 wall walk. In round 2 perform 2 candlesticks and then 1 wall walk. In round 3 perform 3 burpees, 2 candlesticks, then 1 wall walk. Continue adding a new movement each round.",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Beginner",
+   "name": "Chipper: Inchworms, Candlesticks, Up-Downs, and 9 more",
+   "desc": "For time:\n1 Inchworm\n2 Candlesticks\n3 Up-Downs\n4 Knee Push-ups\n5 Walking Lunges\n6 Air Squats\n7 Sit-ups\n8 Mountain Climbers\n9 Jumping Jacks\n10 Broad Jumps\n11 Alternating Plank Shoulder Taps\n12 Box Step-ups, 12 in\n\nPerform the workout like the \"12 Days of Christmas\" song moving through the even rounds only. In round one, perform 2 candlesticks, and then 1 inchworm. In round two, 4 knee push-ups, 3 burpees, 2 candlesticks, then 1 inchworm. Continue adding the new exercises each even round.",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Masters 55+",
+   "name": "Chipper: Wall Walks, Candlesticks, Burpees, and 9 more",
+   "desc": "For time:\n1 Wall Walk\n2 Candlesticks\n3 Burpees\n4 Push-ups\n5 Walking Lunges\n6 Air Squats\n7 Sit-ups\n8 Jumping Squats\n9 Jumping Lunges\n10 Broad Jumps\n11 Pike Push-ups\n12 Cossack Squats\n\nPerform the workout like the \"12 Days of Christmas\" song moving through the even rounds only. In round one, perform 2 candlesticks, and then 1 inchworm. In round two, 4 knee push-ups, 3 burpees, 2 candlesticks, then 1 inchworm. Continue adding the new exercises each even round.",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "12 Days of CrossFit Le Rouge",
+   "name": "Chipper: Bar Muscle-ups, Toes-to-bars, Pull-ups, and 9 more",
+   "desc": "For time:\n1 Bar Muscle-up\n2 Toes-to-bars\n3 Pull-ups\n4 Hang Power Cleans\n5 Bar Facing Burpees\n6 Front Squats\n7 Shoulder-to-Overheads\n8 Box Jumps\n9 Deadlifts\n10 Wall Ball Shots\n11 Handstand Push-ups\n12 Clusters",
+   "instr": ""
+  }
+ ],
+ "2026-12-26": [
+  {
+   "section": "MAIN",
+   "title": "Rx'd / Intermediate / At-Home / Masters 55+",
+   "name": "Run 5000 m TT",
+   "desc": "Run 5000 m\n\nThis is an all out effort for time.",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Beginner",
+   "name": "Run : 1x 20 mins",
+   "desc": "For distance:\nRun: 1x 20 mins",
+   "instr": ""
+  }
+ ],
+ "2026-12-27": [
+  {
+   "section": "MAIN",
+   "title": "Rx'd",
+   "name": "10 RFT: Double Unders, Box Jumps, and Legless Rope Climbs",
+   "desc": "10 rounds for time of:\n25 Double Unders\n5 Box Jumps, 30/24 in\n1 Legless Rope Climb, 15 ft",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Intermediate",
+   "name": "7 RFT: Double Unders, Box Jumps, and Rope Climbs",
+   "desc": "7 rounds for time of:\n25 Double Unders\n5 Box Jumps, 24/20 in\n1 Rope Climb, 15 ft",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Beginner",
+   "name": "5 RFT: Single Unders, Box Jumps, and Pull-to-Stands",
+   "desc": "5 rounds for time of:\n25 Single Unders\n5 Box Jumps, 12 in\n2 Pull-to-Stands",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Masters 55+",
+   "name": "10 RFT: Double Unders, Box Jumps, and Rope Climbs",
+   "desc": "10 rounds for time of:\n25 Double Unders\n5 Box Jumps, 24/20 in\n1 Rope Climb, 12 ft",
+   "instr": ""
+  },
+  {
+   "section": "MAIN",
+   "title": "Skill Work",
+   "name": "3 RFQ: GHD Sit-ups, Flutter Kicks, and Side Planks",
+   "desc": "3 rounds for quality of:\n20 GHD Sit-ups\n30 Flutter Kicks\nSide Plank, 1 min",
+   "instr": ""
+  }
+ ]
+}

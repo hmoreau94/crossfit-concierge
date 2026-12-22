@@ -1,0 +1,17 @@
+name: Crossfit Concierge
+version: "0.1.0"
+slug: crossfit_concierge
+description: Auto-booking and WOD app for the gym
+arch: [aarch64, amd64]
+image: ghcr.io/hmoreau94/crossfit-concierge
+startup: application
+boot: auto
+init: false
+ports:
+  8099/tcp: null
+map:
+  - data:rw
+options:
+  dry_run: true
+schema:
+  dry_run: bool
