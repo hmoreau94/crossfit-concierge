@@ -3,6 +3,9 @@
   import { api } from "../lib/api";
   import { app } from "../lib/state.svelte";
   import { DAY_FULL, DAY_SHORT, dayNum, isoToday, parseDay } from "../lib/format";
+  import Empty from "../components/Empty.svelte";
+  import Skeleton from "../components/Skeleton.svelte";
+  import Hint from "../components/Hint.svelte";
   import WodBoard from "../components/WodBoard.svelte";
   import type { Block, Entry, WodDay } from "../lib/types";
 
@@ -61,8 +64,9 @@
   const blocks = $derived<Block[]>(wod?.by_level[app.level] ?? []);
 </script>
 
+{#if next}<Hint id="today" title="Your day at a glance" text="Your next class, then today’s workout for your level. Tap ? any time for help." />{/if}
 {#if app.loading && !app.week}
-  <div class="card empty"><b>Loading…</b></div>
+  <Skeleton kind="bar" />
 {:else if app.pause.paused}
   <section class="card off tight" aria-labelledby="next-h">
     <h2 id="next-h" class="h-s">Auto-booking is paused</h2>
@@ -99,13 +103,13 @@
 </div>
 
 {#if wod?.gym_closed}
-  <div class="card empty"><b>Gym closed today</b>No workout.</div>
+  <Empty icon="moon" title="Gym closed today" text="No workout today. See you at the next class." />
 {:else if wod && !wod.published}
-  <div class="card empty"><b>Workout not published yet</b>It usually appears the evening before.</div>
+  <Empty icon="clock" title="Workout not published yet" text="The gym usually posts it the evening before. Pull down to check again." />
 {:else if wod && !blocks.length}
-  <div class="card empty"><b>Nothing for {app.level} today</b>Try another level.</div>
+  <Empty icon="barbell" title="Nothing for {app.level} today" text="The gym posted workouts, but none for this level. Try another level above." />
 {:else if !wod}
-  <div class="card empty"><b>Loading…</b></div>
+  <Skeleton kind="board" n={4} />
 {:else}
   <WodBoard {blocks} units={app.units} warmup={wod.warmup} />
 {/if}

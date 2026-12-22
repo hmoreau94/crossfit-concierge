@@ -6,7 +6,8 @@
   import { pullToRefresh } from "./lib/pull";
   import Banners from "./components/Banners.svelte";
   import Auth from "./components/Auth.svelte";
-  import Connect from "./components/Connect.svelte";
+  import Setup from "./components/Setup.svelte";
+  import Help from "./components/Help.svelte";
   import Profile from "./components/Profile.svelte";
   import Today from "./tabs/Today.svelte";
   import Week from "./tabs/Week.svelte";
@@ -14,6 +15,7 @@
   import Wod from "./tabs/Wod.svelte";
 
   let profile = $state(false);
+  let help = $state(false);
   let pull = $state({ px: 0, busy: false });
   const titles = { t: "Today", w: "This week", c: "My classes", o: "WOD" } as const;
   const tabs = [
@@ -51,8 +53,8 @@
   <div id="app" class="auth"><p class="s">{app.offline ? "You’re offline. Reconnect to sign in." : "Loading…"}</p></div>
 {:else if !app.me}
   <Auth code={inviteCode} />
-{:else if !app.me.has_deciplus && app.health?.dry_run !== undefined}
-  <div id="app" class="auth"><Connect /><button class="btn g" onclick={() => app.signOut()}>Sign out</button></div>
+{:else if !app.setupDone() && (app.health || !app.loading)}
+  <Setup />
 {:else}
 <div id="app">
   <header>
@@ -60,9 +62,12 @@
       <h1>{titles[app.tab]}</h1>
       <div class="cap" class:stale={app.offline || app.week?.stale}>{caption}</div>
     </div>
+    <div class="hbtns">
+    <button class="avatar help" aria-label="Help for this screen" onclick={() => (help = true)}>?</button>
     <button class="avatar" aria-label="Profile and status" onclick={() => (profile = true)}>
       {initial}<span class="dot {dot}" aria-hidden="true"></span>
     </button>
+    </div>
   </header>
 
   <div class="ptr" class:busy={pull.busy} style:height="{pull.px}px" aria-hidden="true">
@@ -82,6 +87,7 @@
     {/each}
   </nav>
 
+  {#if help}<Help tab={app.tab} onclose={() => (help = false)} />{/if}
   {#if profile}<Profile onclose={() => (profile = false)} />{/if}
   <div class="toast" class:on={app.toastText} role="status" aria-live="polite" aria-atomic="true">{app.toastText}</div>
 </div>
