@@ -1,0 +1,41 @@
+import type { Health, Pause, Rule, RuleIn, Timetable, Week, WodWeek } from "./types";
+
+/** An API error in the backend's single format: a short title and one plain sentence. */
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, public title: string, message: string, public field: string | null = null) {
+    super(message);
+  }
+  get offline() {
+    return this.code === "offline";
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  } catch {
+    throw new ApiError(0, "offline", "You’re offline", "Check your connection and try again.");
+  }
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = data?.error;
+    throw new ApiError(res.status, e?.code ?? "http_error", e?.title ?? "Something went wrong", e?.message ?? "Please try again.", e?.field ?? null);
+  }
+  return data as T;
+}
+
+export const api = {
+  rules: () => call<Rule[]>("GET", "/api/rules"),
+  addRule: (r: RuleIn) => call<Rule>("POST", "/api/rules", r),
+  patchRule: (id: number, r: Partial<RuleIn>) => call<Rule>("PATCH", "/api/rules/" + id, r),
+  deleteRule: (id: number) => call<void>("DELETE", "/api/rules/" + id),
+  pause: () => call<Pause>("GET", "/api/pause"),
+  setPause: (until: string | null) => call<Pause>("PUT", "/api/pause", { until }),
+  week: () => call<Week>("GET", "/api/week"),
+  timetable: () => call<Timetable>("GET", "/api/timetable"),
+  wod: (start: string, days = 7) => call<WodWeek>("GET", `/api/wod?start=${start}&days=${days}`),
+  health: () => call<Health>("GET", "/api/health"),
+  calendar: () => call<{ url: string }>("GET", "/api/calendar"),
+};

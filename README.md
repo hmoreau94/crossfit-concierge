@@ -46,3 +46,17 @@ One process, one SQLite file.
 Single-owner mode for now: every route acts on one owner account. Invites and per-user Deciplus credentials (encrypted) come with the onboarding phase.
 
 Secrets (Deciplus password) come from a local, git-ignored `.env` or the add-on options. They are never committed or logged.
+
+## Frontend (PWA)
+
+Svelte 5 + Vite + TypeScript in `frontend/`, built into `web/` (git-ignored), which FastAPI serves at `/`. The look comes from `docs/mockup/index.html`.
+
+```bash
+cd frontend && npm install
+npm run dev      # http://localhost:5173, proxies /api to the backend on :8099
+npm run check    # svelte-check (types)
+npm run build    # writes ../web
+npm run icons    # regenerate placeholder app icons
+```
+
+Three tabs: This week (dry-run decisions, holiday mode, calendar link), My classes (usual timetable, tap a slot to make a rule), WOD (by level, kg/lb). Installable (manifest + service worker); API reads fall back to the last answer when offline and edits are disabled. Not built yet: invite login, push notifications, cancel button (no cancel endpoint, by design while in dry-run).

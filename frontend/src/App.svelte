@@ -1,0 +1,57 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { app } from "./lib/state.svelte";
+  import { ago } from "./lib/format";
+  import Banners from "./components/Banners.svelte";
+  import Profile from "./components/Profile.svelte";
+  import Week from "./tabs/Week.svelte";
+  import Classes from "./tabs/Classes.svelte";
+  import Wod from "./tabs/Wod.svelte";
+
+  let profile = $state(false);
+  const titles = { w: "This week", c: "My classes", o: "WOD" } as const;
+  const tabs = [
+    { k: "w", label: "This week", icon: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/>' },
+    { k: "c", label: "My classes", icon: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>' },
+    { k: "o", label: "WOD", icon: '<path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/>' },
+  ] as const;
+
+  const dot = $derived(app.offline ? "warn" : app.health?.level === "ok" || !app.health ? "" : app.health.level);
+  const caption = $derived(app.offline ? "Offline: showing saved data" : app.week ? ago(app.week.age_minutes) : "");
+
+  onMount(() => {
+    app.loadAll();
+    const back = () => app.loadAll();
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  });
+</script>
+
+<div id="app">
+  <header>
+    <div>
+      <h1>{titles[app.tab]}</h1>
+      <div class="cap" class:stale={app.offline || app.week?.stale}>{caption}</div>
+    </div>
+    <button class="avatar" aria-label="Profile and status" onclick={() => (profile = true)}>
+      H<span class="dot {dot}"></span>
+    </button>
+  </header>
+
+  <main>
+    <Banners />
+    {#if app.tab === "w"}<Week />{:else if app.tab === "c"}<Classes />{:else}<Wod />{/if}
+  </main>
+
+  <nav>
+    {#each tabs as t}
+      <button class:on={app.tab === t.k} aria-label={t.label} onclick={() => (app.tab = t.k)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
+        {t.label}
+      </button>
+    {/each}
+  </nav>
+
+  {#if profile}<Profile onclose={() => (profile = false)} />{/if}
+  <div class="toast" class:on={app.toastText} role="status">{app.toastText}</div>
+</div>

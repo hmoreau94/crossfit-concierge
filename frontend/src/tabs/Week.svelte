@@ -1,0 +1,71 @@
+<script lang="ts">
+  import { app } from "../lib/state.svelte";
+  import { DAY_SHORT, dayNum, parseDay, ruleText } from "../lib/format";
+  import Holiday from "../components/Holiday.svelte";
+  import { api } from "../lib/api";
+  import type { Entry } from "../lib/types";
+
+  let holiday = $state(false);
+
+  const PILL: Record<string, [string, string]> = {
+    booked: ["ok", "✓ Booked"], would_book: ["ok", "✓ Will book"], waitlist: ["wl", "⏳ Waitlist"], would_waitlist: ["wl", "⏳ Will waitlist"],
+    skipped: ["skip", "⊘ Skipped"], closed: ["skip", "⊘ Gym closed"], paused: ["skip", "⏸ Paused"],
+  };
+
+  const rows = $derived((app.week?.days ?? []).flatMap((d) => d.entries.map((e) => ({ d, e }))));
+  const good = $derived(rows.filter((r) => ["booked", "would_book", "waitlist", "would_waitlist"].includes(r.e.status)).length);
+  const label = (e: Entry) => e.name ?? e.type;
+
+  async function copyLink() {
+    const c = await app.guard(api.calendar);
+    if (!c) return;
+    try {
+      await navigator.clipboard.writeText(c.url);
+      app.toast("Link copied");
+    } catch {
+      app.toast(c.url);
+    }
+  }
+</script>
+
+{#if app.loading && !app.week}
+  <div class="card empty"><b>Loading…</b></div>
+{:else}
+  <div class="card hero">
+    <div class="ring">
+      <svg width="84" height="84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="{rows.length ? (226.2 * good) / rows.length : 0} 226.2"/></svg>
+      <b>{good}/{rows.length}</b>
+    </div>
+    <div>
+      <h2>{app.pause.paused ? "Paused" : app.rules.length ? "Auto-booking is on" : "No rules yet"}</h2>
+      <div class="s">
+        {#if app.pause.paused}Nothing will be booked.
+        {:else if app.rules.length}{app.rules.length} rules: {app.rules.slice(0, 3).map((r) => DAY_SHORT[r.weekday] + " " + r.time).join(", ")}{app.rules.length > 3 ? "…" : ""}.
+        {:else}Pick your classes first.{/if}
+      </div>
+      <button class="link" style="padding-left:0" onclick={() => (app.tab = "c")}>See my rules</button>
+    </div>
+  </div>
+
+  <div class="lbl"><span>Next days</span><button onclick={() => (holiday = true)}>{app.pause.paused ? "Edit holiday" : "Holiday mode"}</button></div>
+  <div class="card">
+    {#each rows as { d, e }}
+      {@const [tone, txt] = PILL[e.status] ?? ["skip", e.status]}
+      <div class="row">
+        <div class="date"><small>{DAY_SHORT[(parseDay(d.date).getDay() + 6) % 7]}</small><strong>{dayNum(d.date)}</strong></div>
+        <div class="grow"><div class="t">{label(e)}</div><div class="s">{e.note ?? e.time}</div></div>
+        <span class="pill {tone}">{txt}</span>
+      </div>
+    {:else}
+      <div class="empty"><b>Nothing planned</b>{app.rules.length ? "No class matches your rules in the next days." : "Add a rule in My classes."}</div>
+    {/each}
+  </div>
+
+  <div class="lbl"><span>Calendar</span></div>
+  <div class="card row">
+    <div class="grow"><div class="t">Add to your calendar</div><div class="s">One link, Apple or Google Calendar</div></div>
+    <button class="btn sm" onclick={copyLink}>Copy link</button>
+  </div>
+{/if}
+
+{#if holiday}<Holiday onclose={() => (holiday = false)} />{/if}
