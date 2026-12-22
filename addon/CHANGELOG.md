@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- New: pull down from the top of any screen to refresh.
+
 ## 0.2.2
 
 - Fix: This week sometimes showed "Nothing planned" (or an error) when the app loaded several screens at once. Each request now has its own database connection.
