@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Fix: the class options on My classes were too big since 0.3.1; they are back to their compact size.
+
 ## 0.3.1
 
 - New: choose Metric or Imperial in your profile (tap your initial), with a short explanation. It replaces the kg/lb switch on the workout screens.
