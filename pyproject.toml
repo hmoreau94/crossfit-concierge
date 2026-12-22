@@ -17,3 +17,6 @@ testpaths = ["tests"]
 
 [tool.setuptools]
 packages = ["concierge"]
+
+[tool.setuptools.package-data]
+concierge = ["migrations/*.sql"]
