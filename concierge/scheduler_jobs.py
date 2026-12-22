@@ -48,7 +48,7 @@ def rebuild(sched: BackgroundScheduler, s: Services) -> int:
             job.remove()
     sessions = pending_openings(s)
     for x in {x.id: x for x in sessions}.values():
-        sched.add_job(engine.tick, DateTrigger(run_date=x.bookable_at + timedelta(seconds=1)), args=[s],
+        sched.add_job(engine.tick, DateTrigger(run_date=x.bookable_at + timedelta(seconds=1)), args=[s, settings.OPEN_TICK_GAP_S],
                       id=f"open-{x.id}", replace_existing=True, misfire_grace_time=300, name=f"{x.type} {x.start:%a %d %H:%M}")
     return len({x.id for x in sessions})
 

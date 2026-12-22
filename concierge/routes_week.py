@@ -3,7 +3,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends
 
-from . import store, sync
+from . import settings, store, sync
 from .routes_rules import current_user, svc
 from .week import build_week
 
@@ -15,7 +15,7 @@ def week(refresh: bool = True, s=Depends(svc), user=Depends(current_user)):
     """Days from today with the dry-run decision per rule. A failed refresh falls back to the last snapshot."""
     uid = user["id"]
     if refresh and s.has_credentials(user):
-        state = sync.sync_schedule(s, user)
+        state = sync.sync_schedule(s, user, max_age_s=settings.MIN_SYNC_GAP_S)
     else:
         state = store.get_state(s.db, "engine_state", "login" if not s.has_credentials(user) else "failed", uid)
     raw = store.latest_snapshot(s.db, uid)

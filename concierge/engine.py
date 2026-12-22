@@ -36,14 +36,14 @@ def would_do(s: Services, user, sessions: list[Session]) -> list[dict]:
     return todo
 
 
-def tick(s: Services) -> list[dict]:
+def tick(s: Services, max_age_s: float = 0) -> list[dict]:
     """One engine run: sync every connected user's schedule (read-only), then log what would be booked."""
     actions = []
     for user in store.all_users(s.db):
         if not s.has_credentials(user):
             continue  # not signed up yet, or no Deciplus login: nothing to read
         try:  # one user's bad data must not stop everybody else's sync
-            state = sync.sync_schedule(s, user)
+            state = sync.sync_schedule(s, user, max_age_s=max_age_s)
             raw = store.latest_snapshot(s.db, user["id"])
             if state != "ok" or not raw:
                 continue
