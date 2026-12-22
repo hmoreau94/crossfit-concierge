@@ -1,0 +1,70 @@
+// Small shared state: the data each tab shows, loaded once and refreshed after changes.
+import { api, ApiError } from "./api";
+import type { Health, Pause, Rule, Timetable, Week } from "./types";
+
+class Store {
+  tab = $state<"w" | "c" | "o">("w");
+  rules = $state<Rule[]>([]);
+  pause = $state<Pause>({ paused: false, until: null });
+  week = $state<Week | null>(null);
+  timetable = $state<Timetable | null>(null);
+  health = $state<Health | null>(null);
+  loading = $state(true);
+  offline = $state(false);
+  toastText = $state("");
+  level = $state(localStorage.getItem("level") ?? "Rx");
+  units = $state<"kg" | "lb">((localStorage.getItem("units") as "kg" | "lb") ?? "kg");
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  toast(text: string) {
+    this.toastText = text;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => (this.toastText = ""), 2600);
+  }
+
+  setLevel(l: string) {
+    this.level = l;
+    localStorage.setItem("level", l);
+  }
+
+  setUnits(u: "kg" | "lb") {
+    this.units = u;
+    localStorage.setItem("units", u);
+  }
+
+  /** Run a request; on failure show the plain-language message and track offline state. */
+  async guard<T>(fn: () => Promise<T>): Promise<T | undefined> {
+    try {
+      const out = await fn();
+      this.offline = false;
+      return out;
+    } catch (e) {
+      if (e instanceof ApiError) {
+        if (e.offline) this.offline = true;
+        this.toast(e.title + ". " + e.message);
+      }
+      return undefined;
+    }
+  }
+
+  async loadAll() {
+    this.loading = true;
+    const [rules, pause, week, timetable, health] = await Promise.all([
+      this.guard(api.rules), this.guard(api.pause), this.guard(api.week), this.guard(api.timetable), this.guard(api.health),
+    ]);
+    if (rules) this.rules = rules;
+    if (pause) this.pause = pause;
+    if (week) this.week = week;
+    if (timetable) this.timetable = timetable;
+    if (health) this.health = health;
+    this.loading = false;
+  }
+
+  async reloadRules() {
+    const [rules, week] = await Promise.all([this.guard(api.rules), this.guard(api.week)]);
+    if (rules) this.rules = rules;
+    if (week) this.week = week;
+  }
+}
+
+export const app = new Store();

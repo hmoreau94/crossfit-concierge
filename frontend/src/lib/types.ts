@@ -1,0 +1,33 @@
+// Shapes returned by the FastAPI backend (see concierge/schemas.py and the routes_*.py files).
+export type Rule = { id: number; weekday: number; time: string; type: string; exact_name: string | null; enabled: boolean };
+export type RuleIn = { weekday: number; time: string; type: string; exact_name?: string | null; enabled?: boolean };
+export type Pause = { paused: boolean; until: string | null };
+
+export type EntryStatus = "booked" | "would_book" | "waitlist" | "would_waitlist" | "skipped" | "closed" | "paused";
+export type Entry = {
+  status: EntryStatus; reason: string | null; note: string | null; time: string; type: string; name: string | null;
+  session_id: number | null; capacity: number | null; booked: number | null; opens_at: string | null;
+};
+export type Day = { date: string; weekday: number; entries: Entry[] };
+export type Week = {
+  dry_run: boolean; engine_state: string; stale: boolean; last_sync: string | null; age_minutes: number | null;
+  paused_until: string | null; days: Day[];
+};
+
+export type TimetableClass = { type: string; names: string[]; capacity: number; hidden_by_default: boolean };
+export type Timetable = { types: string[]; days: Record<string, { time: string; classes: TimetableClass[] }[]> };
+
+export type Block = {
+  kind: "wod" | "strength" | "skill" | "event" | string; name: string; text: string; levels: string[];
+  text_metric: string; name_metric: string;
+};
+export type WodDay = {
+  date: string; weekday: number; gym_closed: boolean; published: boolean; warmup?: string | null; stale?: boolean;
+  blocks: Block[]; by_level: Record<string, Block[]>;
+};
+export type WodWeek = { track_id: number; units: string; days: WodDay[] };
+
+export type Health = {
+  ok: boolean; state: "ok" | "retrying" | "login" | "failed" | string; level: "ok" | "warn" | "bad" | string;
+  title: string; message: string | null; dry_run: boolean; stale: boolean; last_sync: string | null;
+};

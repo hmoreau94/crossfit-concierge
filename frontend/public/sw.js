@@ -1,0 +1,42 @@
+// Offline support: the app shell is cached, API reads fall back to the last answer. Writes are never cached.
+const SHELL = "shell-v1";
+const DATA = "data-v1";
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.webmanifest"])).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => ![SHELL, DATA].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/calendar/")) return;
+  if (url.pathname.startsWith("/api/")) {
+    // Network first; the last good answer when offline. The page tells the user the data is old.
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(DATA).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req).then((hit) => hit || new Response(JSON.stringify({ error: { code: "offline", title: "You’re offline", message: "Nothing saved yet." } }), { status: 503, headers: { "content-type": "application/json" } }))),
+    );
+    return;
+  }
+  // App shell and hashed assets: cache first, refresh in the background.
+  e.respondWith(
+    caches.match(req).then((hit) => {
+      const net = fetch(req).then((res) => {
+        if (res.ok) caches.open(SHELL).then((c) => c.put(req, res.clone()));
+        return res;
+      }).catch(() => hit || caches.match("/"));
+      return hit || net;
+    }),
+  );
+});
