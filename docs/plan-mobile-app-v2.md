@@ -6,8 +6,8 @@ Fresh start. The old repo keeps running untouched until the new one has proven i
 
 ## Decisions taken
 - Users: Hugo + 3-5 friends (3 iPhones, 1 Android), admin approves each person.
-- Hosting: free, runs on Hugo's Home Assistant Yellow, minimal maintenance.
-- Remote access: Cloudflare Tunnel + own domain, **already set up** on the Yellow (verified via the HA MCP, see 'Verified on the Yellow').
+- Hosting: free, runs on a Home Assistant install at home, minimal maintenance.
+- Remote access: Cloudflare Tunnel + own domain, already set up.
 - Delivery: installable PWA. Since 3 of 4 users are on iPhone, iOS is the reference platform: Web Push only works once installed to the home screen (iOS 16.4+), so onboarding makes the install step mandatory.
 - Admin accepts being able to technically read users' Deciplus passwords (stated on screen).
 - New repo; the current GitHub Actions + Telegram version stays live in parallel.
@@ -47,7 +47,7 @@ Per-user .ics subscription URL (no Apple app password). Optional CalDAV kept as 
 ## Phases
 | # | Deliver | Effort |
 |---|---|---|
-| 0 | Skeleton: new repo, engine extracted as a library, arm64 add-on builds and starts on the Yellow (no IP risk: same home connection as today's manual bookings) | 1 d |
+| 0 | Skeleton: new repo, engine extracted as a library, arm64 add-on builds and starts at home (no IP risk: same home connection as today's manual bookings) | 1 d |
 | 1 | New repo, engine extracted as library, SQLite schema, scheduler in dry-run (shadow) next to old system | 3 d |
 | 2 | API + PWA: classes grid, this week, WOD | 4 d |
 | 3 | Invite/onboarding, Web Push, .ics, HA add-on packaging, tunnel | 3 d |
@@ -59,12 +59,12 @@ Per-user .ics subscription URL (no Apple app password). Optional CalDAV kept as 
 
 ## Risks / open questions
 - iOS push only works from an installed PWA; onboarding must insist on install.
-- Yellow uptime / home internet outage = missed bookings. Mitigation: alert if the scheduler misses a heartbeat; old GitHub workflow can stay as a manual fallback.
+- Home server uptime / internet outage = missed bookings. Mitigation: alert if the scheduler misses a heartbeat; old GitHub workflow can stay as a manual fallback.
 - Deciplus API is undocumented; keep the client isolated and add a live-response contract check.
-- Tunnel hostname/port to confirm on the Yellow.
+- Tunnel hostname/port to confirm.
 
 ## Always-latest deployment (no manual deploy)
-- CI on merge to main: run checks, build multi-arch image (arm64 for the Yellow) to GHCR, bump the add-on version and tag.
+- CI on merge to main: run checks, build multi-arch image (arm64 for the home server) to GHCR, bump the add-on version and tag.
 - Home Assistant sees the new version in the add-on repo; **auto-update enabled** on the add-on.
 - Updates restart the add-on: scheduler rebuilds pending bookings from SQLite at startup; avoid releasing during booking windows (CI can delay the tag, or the add-on defers shutdown while a booking run is active).
 - Rejected: git-pull-at-boot container (not reproducible, no rollback).
@@ -99,17 +99,12 @@ Sampled 14 days live (2026-12-21 to 2027-01-03, track 817657, sections=all):
 | Weekly WOD broadcast, "next week available" | Push when next week published |
 | MIN/MAX days ahead (3-10), Europe/Paris | Admin settings |
 
-## Verified on the Yellow (read-only checks via HA MCP, 2026-12-22)
-- Home Assistant OS 18.5, Core 2026.12.3, Supervisor 2026.12.4, board "yellow", healthy and supported, 0 repairs.
-- 4 CPUs, ~8 GB RAM (Music Assistant is the heaviest at ~0.9 GB), disk 15 of 469 GB used, disk wear 1%: plenty of room for the add-on.
-- Arch aarch64: CI must publish an arm64 image.
-- Installed apps include Cloudflared (store repo 9074a9fa, v7.1.0, auto boot), Google Drive Backup (covers the add-on's /data in snapshots), Studio Code Server, Advanced SSH.
-- Cloudflared runs with a **tunnel_token** (remotely managed tunnel) and an empty additional_hosts list. So public hostnames are managed in the Cloudflare Zero Trust dashboard, not in the add-on options. Exposing the new app = add a public hostname there pointing at the add-on's internal address (http://<addon-hostname>:<port>), no change on the Yellow's network.
-- Public hostname for HA is homeassistant.moreau.my. The new app should get its own subdomain (**crossfit.moreau.my**, chosen by Hugo). The existing HA webhook URL is not reused.
-- Auto-update for apps is off by default (the two pending updates are HACS cards); it is a per-app switch we will turn on for the new add-on.
-- Not checked yet: whether the Cloudflare dashboard already has a spare public hostname, and the exact Cloudflare Access policy.
+## Deployment notes
+- Target: a Home Assistant install on an arm64 board (aarch64), so CI publishes an arm64 image next to amd64. The machine has plenty of CPU, RAM and disk for the app.
+- Remote access goes through an existing Cloudflare Tunnel that uses a tunnel token, so public hostnames are added in the Cloudflare Zero Trust dashboard, not in the tunnel app's options.
+- Auto-update for apps is a per-app switch in Home Assistant; turn it on for this app once it has run cleanly.
 
-## Exposing crossfit.moreau.my (to do, Cloudflare Zero Trust dashboard)
-1. Networks > Tunnels > the existing HA tunnel > Public hostname > add crossfit.moreau.my -> HTTP, http://<addon-hostname>:<port> (hostname shown on the add-on page once it exists).
-2. Cloudflare Access: protect /admin/* and /api/admin/* only; friends use the app's own invite login.
-3. Do not reuse the HA webhook URL; rotate it since it was pasted in a chat.
+## Exposing the app (Cloudflare Zero Trust dashboard)
+1. Networks > Tunnels > the existing tunnel > Public hostname > add the app's hostname -> HTTP, http://<app-hostname>:8099 (the hostname is shown on the app's Info page).
+2. Cloudflare Access: until the invite login exists, protect the whole hostname with an email allow-list. Afterwards protect only the admin routes; friends use the app's own invite login.
+3. Do not reuse any existing webhook URL.
