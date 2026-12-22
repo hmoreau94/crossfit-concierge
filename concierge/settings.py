@@ -1,4 +1,5 @@
 """Runtime settings, read from environment variables (set by the HA add-on)."""
+import json
 import os
 from pathlib import Path
 
@@ -14,7 +15,31 @@ def _load_dotenv(path: Path) -> None:
             os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
 
 
+
+
+def _load_ha_options(path: Path) -> None:
+    """Map Home Assistant app options (/data/options.json) to settings; real environment variables win."""
+    if not path.is_file():
+        return
+    try:
+        opts = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return
+    mapping = {
+        "dry_run": ("CONCIERGE_DRY_RUN", lambda v: "1" if v else "0"),
+        "deciplus_email": ("DECIPLUS_EMAIL", str),
+        "deciplus_password": ("DECIPLUS_PASSWORD", str),
+        "public_url": ("CONCIERGE_PUBLIC_URL", str),
+        "timezone": ("CONCIERGE_TZ", str),
+    }
+    for key, (env, conv) in mapping.items():
+        value = opts.get(key)
+        if value not in (None, ""):
+            os.environ.setdefault(env, conv(value))
+
+
 _load_dotenv(Path(os.environ.get("CONCIERGE_ENV_FILE", ".env")))
+_load_ha_options(Path(os.environ.get("CONCIERGE_OPTIONS_FILE", "/data/options.json")))
 
 DATA_DIR = Path(os.environ.get("CONCIERGE_DATA", "./data"))
 TIMEZONE = os.environ.get("CONCIERGE_TZ", "Europe/Paris")
