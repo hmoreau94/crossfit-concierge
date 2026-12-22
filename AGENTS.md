@@ -28,7 +28,7 @@ uvicorn concierge.main:app_factory --factory --port 8099
 CI (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 - `test`: Python 3.12, `pip install -e ".[dev]"`, `pytest -q`.
 - `frontend`: Node 22, `npm ci`, `npm run check`, `npm run build`.
-- `e2e`: Playwright smoke tests (`frontend/e2e/`) against QA mode: every sheet must take real taps and close.
+- `e2e`: Playwright smoke tests (`frontend/e2e/`) against QA mode: every screen and sheet must take real taps (`sheets`, `screens`, `account` specs).
 - `image`: needs all three, and **only runs on `main`** (`if: github.ref == 'refs/heads/main'`). Builds linux/arm64 + amd64 and pushes `ghcr.io/hmoreau94/crossfit-concierge` tagged `latest`, the commit SHA and the add-on version read from `addon/config.yaml`.
 
 Run the same checks locally before pushing.

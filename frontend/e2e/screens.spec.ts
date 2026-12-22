@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import { nav, signIn, tab } from "./helpers";
+
+// One pass over every screen of the admin account in QA mode (fixed clock: Tue 22 Dec 2026, 09:00).
+// Text comes from tests/fixtures; if the fixture or the wording changes, update it here.
+
+test.beforeEach(async ({ page }) => signIn(page));
+
+const on = /(^|\s)on(\s|$)/;
+
+test("tab bar switches screens and marks the current one", async ({ page }) => {
+  for (const [name, heading] of [["Today", "Today"], ["This week", "This week"], ["My classes", "My classes"], ["WOD", "WOD"]]) {
+    await tab(page, name);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(nav(page).getByRole("button", { name })).toHaveAttribute("aria-current", "page");
+    await expect(nav(page).locator("[aria-current]")).toHaveCount(1);
+  }
+});
+
+test("Today: next class, level filter and the week ahead", async ({ page }) => {
+  await tab(page, "Today");
+  await expect(page.getByText("Will waitlist").first()).toBeVisible(); // next class is full, dry-run says what it would do
+  await expect(page.getByText("Will book").first()).toBeVisible();
+  await expect(page.getByText("Shoulder Press")).toBeVisible();
+  const beginner = page.getByRole("button", { name: "Beginner" });
+  await beginner.tap();
+  await expect(beginner).toHaveAttribute("aria-pressed", "true");
+  await expect(beginner).toHaveClass(on);
+  await page.getByRole("button", { name: "Rx", exact: true }).tap(); // back to the default level
+});
+
+test("This week: rules summary and the days ahead", async ({ page }) => {
+  await tab(page, "This week");
+  await expect(page.getByText("Auto-booking is on")).toBeVisible();
+  await expect(page.getByText("3 rules: Mon 18:00, Wed 12:15, Fri 18:00.")).toBeVisible();
+  await expect(page.getByText("Gym closed").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await page.getByRole("button", { name: "See my rules" }).tap();
+  await expect(page.getByRole("heading", { level: 1, name: "My classes" })).toBeVisible();
+});
+
+test("My classes: type filter, day picker and adding then removing a rule", async ({ page }) => {
+  await tab(page, "My classes");
+  await expect(page.getByText("My weekly rules (3)", { exact: false })).toBeVisible();
+
+  // All types start selected; a tap switches one off, a second tap back on, and the chip's look follows its state.
+  const hyrox = page.getByRole("button", { name: "Hyrox", exact: true });
+  await expect(hyrox).toHaveAttribute("aria-pressed", "true");
+  await expect(hyrox).toHaveClass(on);
+  await hyrox.tap();
+  await expect(hyrox).toHaveAttribute("aria-pressed", "false");
+  await expect(hyrox).not.toHaveClass(on);
+  await hyrox.tap();
+  await expect(hyrox).toHaveAttribute("aria-pressed", "true");
+  await expect(hyrox).toHaveClass(on);
+
+  const tuesday = page.getByRole("button", { name: /^Tuesday, 0 rules/ });
+  await tuesday.tap();
+  await expect(tuesday).toHaveAttribute("aria-pressed", "true");
+  await expect(tuesday).toHaveClass(on);
+
+  // Tuesday has no rule: a slot opens the rule sheet, "Book this every week" makes it a rule, the same slot's sheet can remove it.
+  const slot = page.locator("main .opt").first();
+  await expect(slot).toHaveAttribute("aria-pressed", "false");
+  await slot.tap();
+  await page.getByRole("button", { name: "Book this every week" }).tap();
+  await expect(page.getByText("My weekly rules (4)", { exact: false })).toBeVisible();
+  await expect(slot).toHaveAttribute("aria-pressed", "true");
+  await slot.tap();
+  await page.getByRole("button", { name: "Remove rule" }).tap();
+  await expect(page.getByText("My weekly rules (3)", { exact: false })).toBeVisible();
+  await expect(slot).toHaveAttribute("aria-pressed", "false");
+});
+
+test("WOD: days, week arrows and level", async ({ page }) => {
+  await tab(page, "WOD");
+  const wed = page.getByRole("button", { name: "WED 23" });
+  await wed.tap();
+  await expect(wed).toHaveAttribute("aria-pressed", "true");
+  await expect(wed).toHaveClass(on);
+  await expect(page.getByRole("button", { name: "TUE 22" })).toHaveAttribute("aria-pressed", "false");
+
+  await page.getByRole("button", { name: "Next week" }).tap();
+  await expect(page.getByText("Week of 28")).toBeVisible(); // the fixture has no WOD past 27 Dec: the screen must say so, not break
+  await expect(page.getByText(/not published/i).first()).toBeVisible();
+  await page.getByRole("button", { name: "Previous week" }).tap();
+  await expect(page.getByText("Week of 21")).toBeVisible();
+
+  const masters = page.getByRole("button", { name: "Masters 55+" });
+  await masters.tap();
+  await expect(masters).toHaveClass(on);
+  await page.getByRole("button", { name: "Rx", exact: true }).tap();
+});
+
+test("pull to refresh asks the server again", async ({ page }) => {
+  await tab(page, "This week");
+  const refetch = page.waitForRequest((r) => r.url().includes("/api/week"));
+  await page.locator("main").evaluate(async (el) => {
+    const touch = (type: string, y: number) =>
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: el, clientX: 150, clientY: y })] }));
+    touch("touchstart", 100);
+    touch("touchmove", 400);
+    touch("touchend", 400);
+  });
+  await refetch;
+});

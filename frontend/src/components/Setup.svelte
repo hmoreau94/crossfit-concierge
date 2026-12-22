@@ -17,7 +17,7 @@
 
 <div id="app" class="auth setup">
   <ol class="steps" aria-label="Setup progress">
-    {#each NAMES as n, i (n)}<li class:done={i + 1 < at} class:now={i + 1 === at} aria-current={i + 1 === at ? "step" : undefined}><span class="sr">{n}</span></li>{/each}
+    {#each NAMES as n, i (n)}<li class={[i + 1 < at && "done", i + 1 === at && "now"]} aria-current={i + 1 === at ? "step" : undefined}><span class="sr">{n}</span></li>{/each}
   </ol>
   <p class="s" aria-live="polite">Step {at} of 3 · {NAMES[at - 1]}</p>
 
@@ -28,7 +28,7 @@
     <h1>What’s your level?</h1>
     <p class="s">Workouts show the loads for your level. You can change it any time.</p>
     <div class="chips" role="group" aria-label="Level">
-      {#each LEVELS as l (l)}<button class="chip" class:on={app.level === l} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
+      {#each LEVELS as l (l)}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
     </div>
     <h2 class="h-s" style="margin-top:8px">Measurement system</h2>
     <UnitsPicker />

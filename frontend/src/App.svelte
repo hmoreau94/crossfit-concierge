@@ -60,7 +60,7 @@
   <header>
     <div>
       <h1>{titles[app.tab]}</h1>
-      <div class="cap" class:stale={app.offline || app.week?.stale}>{caption}</div>
+      <div class={["cap", (app.offline || app.week?.stale) && "stale"]}>{caption}</div>
     </div>
     <div class="hbtns">
     <button class="avatar help" aria-label="Help for this screen" onclick={() => (help = true)}>?</button>
@@ -70,17 +70,17 @@
     </div>
   </header>
 
-  <div class="ptr" class:busy={pull.busy} style:height="{pull.px}px" aria-hidden="true">
+  <div class={["ptr", pull.busy && "busy"]} style:height="{pull.px}px" aria-hidden="true">
     <span class="spin" style:opacity={Math.min(1, pull.px / 70)} style:transform="rotate({pull.px * 4}deg)"></span>
   </div>
-  <main use:pullToRefresh={{ onrefresh: () => app.pullRefresh(), onpull: (px, busy) => (pull = { px, busy }) }}>
+  <main {@attach pullToRefresh({ onrefresh: () => app.pullRefresh(), onpull: (px, busy) => (pull = { px, busy }) })}>
     <Banners />
     {#if app.tab === "t"}<Today />{:else if app.tab === "w"}<Week />{:else if app.tab === "c"}<Classes />{:else}<Wod />{/if}
   </main>
 
   <nav aria-label="Main">
     {#each tabs as t}
-      <button class:on={app.tab === t.k} aria-current={app.tab === t.k ? "page" : undefined} onclick={() => (app.tab = t.k)}>
+      <button class={[app.tab === t.k && "on"]} aria-current={app.tab === t.k ? "page" : undefined} onclick={() => (app.tab = t.k)}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
         {t.label}
       </button>
@@ -89,6 +89,6 @@
 
   {#if help}<Help tab={app.tab} onclose={() => (help = false)} />{/if}
   {#if profile}<Profile onclose={() => (profile = false)} />{/if}
-  <div class="toast" class:on={app.toastText} role="status" aria-live="polite" aria-atomic="true">{app.toastText}</div>
+  <div class={["toast", app.toastText && "on"]} role="status" aria-live="polite" aria-atomic="true">{app.toastText}</div>
 </div>
 {/if}

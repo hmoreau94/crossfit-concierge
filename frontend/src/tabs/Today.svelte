@@ -74,8 +74,8 @@
     <button class="btn sm" onclick={() => (app.tab = "w")}>Edit holiday mode</button>
   </section>
 {:else if next}
-  {@const [tone, txt] = LABEL[next.e.status]}
-  {@const left = spots(next.e)}
+  {const [tone, txt] = $derived(LABEL[next.e.status])}
+  {const left = $derived(spots(next.e))}
   <section class="card nextbar" aria-labelledby="next-h">
     <div class="nb-time">{next.e.time}</div>
     <div class="grow">
@@ -95,7 +95,7 @@
 <div class="lbl"><span>Today’s workout</span>
 </div>
 <div class="chips tight flt">
-  {#each LEVELS as l}<button class="chip" class:on={app.level === l} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
+  {#each LEVELS as l}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
 </div>
 
 {#if wod?.gym_closed && !wod.published}
@@ -114,7 +114,7 @@
   <div class="lbl"><span>Coming up</span><button onclick={() => (app.tab = "w")}>Whole week</button></div>
   <div class="card tight">
     {#each later as { date, e, at }}
-      {@const [tone, txt] = LABEL[e.status]}
+      {const [tone, txt] = $derived(LABEL[e.status])}
       <div class="row">
         <div class="date"><small>{DAY_SHORT[(parseDay(date).getDay() + 6) % 7]}</small><strong>{dayNum(date)}</strong></div>
         <div class="grow"><div class="t">{label(e)}</div><div class="s">{e.time}</div></div>
