@@ -37,7 +37,7 @@
   <span>My weekly rules ({app.rules.length})</span>
   {#if app.rules.length > 4}<button onclick={() => (rulesAll = !rulesAll)}>{rulesAll ? "Show less" : "Show all"}</button>{/if}
 </div>
-<div class="card" style="padding:6px 18px">
+<div class="card tight">
   {#each shownRules as r (r.id)}
     <button class="rule" onclick={() => pick(r.weekday, r.time, r.type)}>
       <span class="dw">{DAY_SHORT[r.weekday]}</span><span class="t">{r.time}</span><span class="s grow">{ruleText(r)}</span><span class="s">›</span>
@@ -47,14 +47,14 @@
   {/each}
 </div>
 
-<div class="lbl"><span>Pick a class to book every week</span></div>
-<div class="chips">
+<div class="lbl step"><span>Pick a class to book every week</span></div>
+<div class="chips tight flt">
   {#each types as t}<button class="chip" class:on={active.includes(t)} aria-pressed={active.includes(t)} onclick={() => toggle(t)}>{t}</button>{/each}
 </div>
 <div class="days">
   {#each DAY_SHORT as d, i}
     <button class="d" class:on={dow === i} aria-pressed={dow === i} aria-label="{DAY_FULL[i]}, {app.rules.filter((r) => r.weekday === i).length} rules" onclick={() => (dow = i)}>
-      <small>{d}</small><strong>{app.rules.filter((r) => r.weekday === i).length || "–"}</strong>
+      <small>{d}</small><span class="dots" aria-hidden="true">{#each Array(Math.min(app.rules.filter((r) => r.weekday === i).length, 3)) as _}<i></i>{/each}</span>
     </button>
   {/each}
 </div>
@@ -66,14 +66,14 @@
 {:else if !slots.length}
   <div class="card empty"><b>Nothing for these filters</b>Turn a type back on above.</div>
 {:else}
-  <div class="card" style="padding:6px 18px">
+  <div class="card tight">
     {#each slots as s (s.time)}
       <div class="slot">
         <div class="tm">{s.time}</div>
         <div class="opts">
           {#each s.classes as c (c.type)}
             {@const r = ruleOf(dow, s.time, c.type)}
-            <button class="opt" class:on={!!r} onclick={() => pick(dow, s.time, c.type)}>
+            <button class="opt" class:on={!!r} aria-pressed={!!r} onclick={() => pick(dow, s.time, c.type)}>
               <span class="grow">
                 <span class="t">{c.type}</span>{#if c.type !== "CrossFit" && (c.names.length > 1 || c.names[0] !== c.type)}<span class="s"> · {c.names.length > 1 ? c.names.length + " kinds of class" : c.names[0]}</span>{/if}
                 {#if r?.exact_name}<span class="s" style="display:block">only “{r.exact_name}”</span>{/if}

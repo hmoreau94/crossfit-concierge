@@ -91,7 +91,7 @@
     <button class:on={app.units === "lb"} aria-pressed={app.units === "lb"} onclick={() => app.setUnits("lb")}>lb</button>
   </span>
 </div>
-<div class="chips tight">
+<div class="chips tight flt">
   {#each LEVELS as l}<button class="chip" class:on={app.level === l} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
 </div>
 
