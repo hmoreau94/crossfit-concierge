@@ -12,10 +12,10 @@ router = APIRouter(prefix="/api")
 @router.get("/timetable")
 def timetable(s=Depends(svc), user=Depends(current_user)):
     """Usual slots grouped by weekday (0 = Monday). Same-time classes of one type are merged, names listed."""
-    raw = store.latest_snapshot(s.db)
-    if raw is None:
-        sync.sync_schedule(s)
-        raw = store.latest_snapshot(s.db)
+    raw = store.latest_snapshot(s.db, user["id"]) or store.latest_snapshot(s.db)  # the gym's usual week is the same for everyone
+    if raw is None and s.has_credentials(user):
+        sync.sync_schedule(s, user)
+        raw = store.latest_snapshot(s.db, user["id"])
     slots = usual_slots(s.sessions_from(raw)) if raw else []
     days: dict[str, list[dict]] = {str(d): [] for d in range(7)}
     for sl in slots:

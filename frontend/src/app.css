@@ -74,3 +74,11 @@ input[type=date]{font:inherit;border:0;background:var(--bg);color:var(--ink);bor
 .cached{font-size:12px;font-weight:700;background:var(--greybg);color:var(--grey);padding:3px 8px;border-radius:99px;margin-left:8px;vertical-align:middle}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* sign-in, invite and connect screens */
+.auth{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px 22px;min-height:100dvh}
+.auth form,form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink2,#555)}
+input{font:inherit;font-size:16px;padding:13px 14px;border-radius:14px;border:1px solid var(--line,#d8d8de);background:var(--card,#fff);color:inherit;min-height:48px}
+.err{color:#b3261e;font-size:14px}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px;width:auto}

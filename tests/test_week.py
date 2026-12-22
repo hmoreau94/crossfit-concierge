@@ -54,7 +54,7 @@ def test_week_endpoint_ok(client, services):
 def test_failures_fall_back_to_snapshot_and_flag_stale(client, services, clock):
     client.post("/api/rules", json={"weekday": 1, "time": "07:00", "type": "CrossFit"})
     client.get("/api/week")  # good sync at 09:00
-    def boom():
+    def boom(user=None):
         raise DeciplusError("down")
     services.fetch_sessions = boom
     clock.value = clock.value.replace(hour=10)
@@ -64,7 +64,7 @@ def test_failures_fall_back_to_snapshot_and_flag_stale(client, services, clock):
 
 
 def test_no_data_yet_is_stale_and_empty(client, services):
-    def boom():
+    def boom(user=None):
         raise DeciplusAuthError("no")
     services.fetch_sessions = boom
     r = client.get("/api/week").json()
@@ -72,7 +72,7 @@ def test_no_data_yet_is_stale_and_empty(client, services):
 
 
 def test_refresh_false_does_not_call_deciplus(client, services):
-    def boom():
+    def boom(user=None):
         raise AssertionError("must not be called")
     services.fetch_sessions = boom
     assert client.get("/api/week?refresh=false").status_code == 200

@@ -37,14 +37,16 @@ def would_do(s: Services, user, sessions: list[Session]) -> list[dict]:
 
 
 def tick(s: Services) -> list[dict]:
-    """One engine run: sync the schedule (read-only), then log what would be booked. Returns the would-do list."""
-    state = sync.sync_schedule(s)
-    raw = store.latest_snapshot(s.db)
-    if state != "ok" or not raw:
-        return []
-    sessions = s.sessions_from(raw)
-    users = s.db.execute("SELECT * FROM users").fetchall()
-    actions = [a for u in users for a in would_do(s, u, sessions)]
+    """One engine run: sync every connected user's schedule (read-only), then log what would be booked."""
+    actions = []
+    for user in store.all_users(s.db):
+        if not s.has_credentials(user):
+            continue  # not signed up yet, or no Deciplus login: nothing to read
+        state = sync.sync_schedule(s, user)
+        raw = store.latest_snapshot(s.db, user["id"])
+        if state != "ok" or not raw:
+            continue
+        actions += would_do(s, user, s.sessions_from(raw))
     mode = "DRY-RUN" if settings.DRY_RUN else "LIVE-DISABLED"  # live booking is not implemented in this branch
     for a in actions:
         line = f"{mode} would {a['verb']} {a['type']} '{a['name']}' at {a['starts_at']} (session {a['session_id']}, user {a['user_id']})"

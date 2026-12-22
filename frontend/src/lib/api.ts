@@ -1,4 +1,4 @@
-import type { Health, Pause, Rule, RuleIn, Timetable, Week, WodWeek } from "./types";
+import type { Health, Me, Admin, Pause, Rule, RuleIn, Timetable, Week, WodWeek } from "./types";
 
 /** An API error in the backend's single format: a short title and one plain sentence. */
 export class ApiError extends Error {
@@ -37,5 +37,17 @@ export const api = {
   timetable: () => call<Timetable>("GET", "/api/timetable"),
   wod: (start: string, days = 7) => call<WodWeek>("GET", `/api/wod?start=${start}&days=${days}`),
   health: () => call<Health>("GET", "/api/health"),
+  session: () => call<Me | { authenticated: false }>("GET", "/api/session"),
+  login: (email: string, password: string) => call<Me>("POST", "/api/login", { email, password }),
+  logout: () => call<void>("POST", "/api/logout"),
+  invite: (code: string) => call<{ email: string | null; name: string | null }>("GET", "/api/invites/" + code),
+  accept: (code: string, b: { name: string; password: string; email?: string }) => call<Me>("POST", `/api/invites/${code}/accept`, b),
+  setDeciplus: (email: string, password: string) => call<Me>("POST", "/api/me/deciplus", { email, password }),
+  forgetDeciplus: () => call<void>("DELETE", "/api/me/deciplus"),
+  changePassword: (current: string, next: string) => call<void>("POST", "/api/me/password", { current, new: next }),
+  admin: () => call<Admin>("GET", "/api/admin/users"),
+  newInvite: (email: string) => call<{ url: string; code: string; email: string }>("POST", "/api/admin/invites", { email }),
+  revokeInvite: (code: string) => call<void>("DELETE", "/api/admin/invites/" + code),
+  removeUser: (id: number) => call<void>("DELETE", "/api/admin/users/" + id),
   calendar: () => call<{ url: string }>("GET", "/api/calendar"),
 };

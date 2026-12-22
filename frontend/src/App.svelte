@@ -3,6 +3,8 @@
   import { app } from "./lib/state.svelte";
   import { ago } from "./lib/format";
   import Banners from "./components/Banners.svelte";
+  import Auth from "./components/Auth.svelte";
+  import Connect from "./components/Connect.svelte";
   import Profile from "./components/Profile.svelte";
   import Week from "./tabs/Week.svelte";
   import Classes from "./tabs/Classes.svelte";
@@ -19,14 +21,24 @@
   const dot = $derived(app.offline ? "warn" : app.health?.level === "ok" || !app.health ? "" : app.health.level);
   const caption = $derived(app.offline ? "Offline: showing saved data" : app.week ? ago(app.week.age_minutes) : "");
 
+  const inviteCode = $derived.by(() => location.hash.match(/^#\/invite\/([\w-]+)/)?.[1] ?? null);
+  const initial = $derived((app.me?.name ?? "?").slice(0, 1).toUpperCase());
+
   onMount(() => {
-    app.loadAll();
-    const back = () => app.loadAll();
+    app.start();
+    const back = () => (app.me === undefined ? app.start() : app.loadAll());
     window.addEventListener("online", back);
     return () => window.removeEventListener("online", back);
   });
 </script>
 
+{#if app.me === undefined}
+  <div id="app" class="auth"><p class="s">{app.offline ? "You’re offline. Reconnect to sign in." : "Loading…"}</p></div>
+{:else if !app.me}
+  <Auth code={inviteCode} />
+{:else if !app.me.has_deciplus && app.health?.dry_run !== undefined}
+  <div id="app" class="auth"><Connect /><button class="btn g" onclick={() => app.signOut()}>Sign out</button></div>
+{:else}
 <div id="app">
   <header>
     <div>
@@ -34,7 +46,7 @@
       <div class="cap" class:stale={app.offline || app.week?.stale}>{caption}</div>
     </div>
     <button class="avatar" aria-label="Profile and status" onclick={() => (profile = true)}>
-      H<span class="dot {dot}"></span>
+      {initial}<span class="dot {dot}"></span>
     </button>
   </header>
 
@@ -55,3 +67,4 @@
   {#if profile}<Profile onclose={() => (profile = false)} />{/if}
   <div class="toast" class:on={app.toastText} role="status">{app.toastText}</div>
 </div>
+{/if}

@@ -22,7 +22,7 @@ def events_for(s: Services, user) -> list[dict]:
             tag = "" if b["status"] == "booked" else " (waitlist)"
             out.append({"uid": b["session_id"], "starts_at": b["starts_at"], "duration": 3600,
                         "summary": f"{b['type']}{tag}", "description": b["name"], "status": "CONFIRMED" if b["status"] == "booked" else "TENTATIVE"})
-    raw = store.latest_snapshot(s.db)
+    raw = store.latest_snapshot(s.db, user["id"])
     if raw:
         sessions = s.sessions_from(raw)
         by_id = {x.id: x for x in sessions}

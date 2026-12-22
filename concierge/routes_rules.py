@@ -4,7 +4,7 @@ from sqlite3 import IntegrityError
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from . import store
+from . import auth, store
 from .errors import ApiError
 from .schemas import PauseIn, RuleIn, RuleOut, RulePatch
 
@@ -15,9 +15,19 @@ def svc(request: Request):
     return request.app.state.services
 
 
-def current_user(s=Depends(svc)) -> sqlite3.Row:
-    """Single-owner mode for now: everything acts on the owner account. Invite login comes later."""
-    return store.ensure_user(s.db, s.user_email, s.user_name)
+def current_user(request: Request, s=Depends(svc)) -> sqlite3.Row:
+    """The signed-in user, from the session cookie. 401 when there is none."""
+    token = request.cookies.get(auth.COOKIE)
+    user = auth.user_for_token(s.db, token) if token else None
+    if user is None:
+        raise ApiError(401, "signed_out", "Please sign in", "Your session ended. Sign in again to continue.")
+    return user
+
+
+def admin_user(user=Depends(current_user)) -> sqlite3.Row:
+    if not user["is_admin"]:
+        raise ApiError(403, "forbidden", "Admins only", "Only an admin can do this.")
+    return user
 
 
 def _out(r: sqlite3.Row) -> RuleOut:

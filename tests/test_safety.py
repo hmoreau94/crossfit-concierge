@@ -38,3 +38,18 @@ def test_no_network_in_tests():
 def test_credentials_only_from_environment():
     for f in SRC.glob("*.py"):
         assert not re.search(r"(password|secret|token)\s*=\s*[\"'][^\"']{6,}", f.read_text(), re.I), f.name
+
+
+def test_stored_credentials_are_encrypted_and_never_logged_or_returned():
+    """The only code that decrypts a password is the Deciplus login; no route echoes it."""
+    users = []
+    for f in SRC.glob("*.py"):
+        if ".decrypt(" in f.read_text():
+            users.append(f.name)
+    assert users == ["deciplus_source.py"] or users == ["secretbox.py", "deciplus_source.py"] or sorted(users) == ["deciplus_source.py", "secretbox.py"]
+    assert "deciplus_secret" not in (SRC / "routes_auth.py").read_text().split("def me_out")[1].split("@router")[0]
+
+
+def test_ha_options_no_longer_carry_credentials():
+    text = (SRC.parent / "addon" / "config.yaml").read_text()
+    assert "deciplus_password" not in text and "deciplus_email" not in text

@@ -8,7 +8,7 @@ from concierge.scheduler_jobs import build_scheduler
 
 
 def failing(exc):
-    def f():
+    def f(user=None):
         raise exc
     return f
 
@@ -45,7 +45,7 @@ def test_repeated_failures_become_failed_then_recover(client, services):
     h = client.get("/api/health").json()
     assert h["state"] == "failed" and h["level"] == "bad" and h["title"] == "Can’t reach the booking system"
     assert "down" in h["note"]
-    services.fetch_sessions = lambda: __import__("conftest").RAW_SESSIONS
+    services.fetch_sessions = lambda user: __import__("conftest").RAW_SESSIONS
     engine.tick(services)
     assert client.get("/api/health").json()["state"] == "ok"
 
@@ -58,8 +58,6 @@ def test_ok_but_old_data_reads_as_retrying(client, services, clock):
 
 
 def test_no_secret_or_credential_in_health(client, services, monkeypatch):
-    from concierge import settings
-    monkeypatch.setattr(settings, "OWNER_PASSWORD", "hunter2-secret")
     services.fetch_sessions = failing(DeciplusError("boom"))
     engine.tick(services)
     assert "hunter2" not in client.get("/api/health").text

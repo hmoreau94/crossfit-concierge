@@ -1,4 +1,5 @@
 """FastAPI app factory: JSON API now, the PWA is served from ./web once it exists."""
+import logging
 from pathlib import Path
 
 from contextlib import asynccontextmanager
@@ -6,15 +7,16 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import (errors, routes_calendar, routes_health, routes_rules, routes_timetable, routes_wod, routes_week,
+from . import (auth, errors, routes_auth, routes_calendar, routes_health, routes_rules, routes_timetable, routes_wod, routes_week,
                settings)
 from .services import Services
 
-ROUTERS = [routes_rules.router, routes_week.router, routes_wod.router, routes_timetable.router,
+ROUTERS = [routes_auth.router, routes_rules.router, routes_week.router, routes_wod.router, routes_timetable.router,
            routes_calendar.router, routes_health.router]
 
 
 def create_app(services: Services | None = None, run_scheduler: bool = False) -> FastAPI:
+    log = logging.getLogger("concierge")
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if run_scheduler:
@@ -29,6 +31,9 @@ def create_app(services: Services | None = None, run_scheduler: bool = False) ->
     app = FastAPI(title="crossfit-concierge", lifespan=lifespan)
     errors.install(app)
     app.state.services = services or default_services()
+    code = auth.bootstrap_invite(app.state.services.db)
+    if code:  # nobody has an account yet: the first admin invite, shown in the add-on log only
+        print(f"FIRST SETUP: open {settings.PUBLIC_URL}/#/invite/{code} to create the admin account (valid 24 h)", flush=True)
     for r in ROUTERS:
         app.include_router(r)
     web = Path(__file__).parent.parent / "web"
@@ -39,9 +44,12 @@ def create_app(services: Services | None = None, run_scheduler: bool = False) ->
 
 def default_services() -> Services:
     from . import db as dbmod
-    from .deciplus_source import make_fetcher
+    from .deciplus_source import make_fetcher, verify_login
+    from .secretbox import load_box
 
-    return Services(db=dbmod.connect(settings.DATA_DIR / "concierge.db"), fetch_sessions=make_fetcher())
+    box = load_box(settings.DATA_DIR)
+    return Services(db=dbmod.connect(settings.DATA_DIR / "concierge.db"), fetch_sessions=make_fetcher(box), box=box,
+                    verify_login=verify_login, has_credentials=lambda u: bool(u["deciplus_email"] and u["deciplus_secret"]))
 
 
 def app_factory() -> FastAPI:

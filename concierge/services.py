@@ -19,13 +19,16 @@ def local_now() -> datetime:
 @dataclass
 class Services:
     db: sqlite3.Connection
-    # () -> list of raw Deciplus session dicts for the booking horizon; raises Deciplus* errors.
-    fetch_sessions: Callable[[], list[dict]]
+    # (user row) -> list of raw Deciplus session dicts for the booking horizon; raises Deciplus* errors.
+    fetch_sessions: Callable[[sqlite3.Row], list[dict]]
     now: Callable[[], datetime] = local_now
-    user_email: str = "owner@local"
+    user_email: str = "owner@local"  # only used by tests to seed a user
     user_name: str = "Owner"
     scheduler: object | None = None
     fetch_wod: Callable[[str], list[dict]] | None = None
+    box: object | None = None  # secretbox.Box: encrypts the stored Deciplus passwords
+    verify_login: Callable[[str, str], None] | None = None  # read-only Deciplus login check; raises Deciplus* errors
+    has_credentials: Callable[[sqlite3.Row], bool] = lambda user: True  # users without Deciplus credentials are not synced
     extras: dict = field(default_factory=dict)
 
     def sessions_from(self, raw: list[dict]) -> list[Session]:

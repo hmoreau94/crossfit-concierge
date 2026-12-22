@@ -12,14 +12,14 @@ router = APIRouter(prefix="/api")
 
 
 @router.get("/wod")
-def wod_week(start: date | None = None, days: int = Query(7), s=Depends(svc)):
+def wod_week(start: date | None = None, days: int = Query(7), s=Depends(svc), user=Depends(current_user)):
     if not 1 <= days <= 14:
         raise ApiError(422, "invalid", "Check your entry", "Ask for between 1 and 14 days.", "days")
     return wod_service.week_view(s, start or s.now().date(), days)
 
 
 @router.get("/wod/{day}")
-def wod_day(day: date, s=Depends(svc)):
+def wod_day(day: date, s=Depends(svc), user=Depends(current_user)):
     return wod_service.week_view(s, day, 1)["days"][0]
 
 

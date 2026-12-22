@@ -12,7 +12,7 @@ Plan and decisions: [`docs/plan-mobile-app-v2.md`](docs/plan-mobile-app-v2.md). 
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest                                   # fixtures only, no network, no credentials
-cp .env.example .env                     # then fill DECIPLUS_EMAIL / DECIPLUS_PASSWORD (git-ignored)
+cp .env.example .env                     # optional local settings (git-ignored)
 uvicorn concierge.main:app_factory --factory --port 8099
 ```
 
@@ -43,9 +43,9 @@ One process, one SQLite file.
 - `concierge/db.py` and `concierge/migrations/*.sql`: plain SQL migrations applied at startup and recorded in `schema_migrations`.
 - `concierge/routes_*.py`: thin FastAPI routers. `services.py` holds the wiring so tests can inject a fake clock and fake fetchers.
 
-Single-owner mode for now: every route acts on one owner account. Invites and per-user Deciplus credentials (encrypted) come with the onboarding phase.
+Multi-user, invite only. Sign-in is the app's own (email + scrypt-hashed password, 30-day cookie session stored hashed). The first start prints a one-time admin invite link in the log; admins invite others from Profile. Each member connects their own Deciplus login in the app: checked read-only, stored Fernet-encrypted (key in `data/secret.key` or `CONCIERGE_SECRET_KEY`). Rules, pause, calendar feed and schedule snapshots are per user; the sync and engine loop run per user and one user's failure never affects another.
 
-Secrets (Deciplus password) come from a local, git-ignored `.env` or the add-on options. They are never committed or logged.
+Members' Deciplus passwords live only encrypted in the database. They are never committed, logged or returned by the API.
 
 ## Frontend (PWA)
 

@@ -45,13 +45,13 @@ def test_pause_blocks_actions_before_return_date(services, clock):
 
 def test_failed_sync_does_nothing(services, clock):
     seed(services)
-    def boom():
+    def boom(user=None):
         raise DeciplusError("down")
     services.fetch_sessions = boom
     assert engine.tick(services) == []
-    assert store.get_state(services.db, "engine_state") == "retrying"
+    assert store.get_state(services.db, "engine_state", None, 1) == "retrying"
     engine.tick(services), engine.tick(services)
-    assert store.get_state(services.db, "engine_state") == "failed"
+    assert store.get_state(services.db, "engine_state", None, 1) == "failed"
 
 
 def test_scheduler_rebuilds_pending_jobs_from_db_at_startup(services, clock):
