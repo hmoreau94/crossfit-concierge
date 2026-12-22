@@ -11,6 +11,7 @@ h1{font-size:32px;margin:0;letter-spacing:-.035em;font-weight:700;line-height:1.
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;font-weight:650;border:0;box-shadow:var(--sh);position:relative;cursor:pointer}
 .dot{position:absolute;right:0;top:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);background:var(--ok)}.dot.warn{background:#e0a030}.dot.bad{background:#d92d20}
 main{flex:1;overflow:auto;padding:8px 16px 110px;-webkit-overflow-scrolling:touch}
+#app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 70%);pointer-events:none;z-index:2}
 nav{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;background:var(--card);border-radius:28px;padding:6px;box-shadow:0 8px 30px #1b244026;z-index:3}
 nav button{flex:1;border:0;background:none;color:var(--mut);height:52px;border-radius:22px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-weight:550}
 nav button.on{background:var(--dark);color:var(--ondark)}
