@@ -44,6 +44,7 @@
       {#if !(code && invite?.email)}<label>Email<input type="email" bind:value={email} autocomplete="email" required /></label>{/if}
       <label>Password{code ? " (10+ characters)" : ""}<input type="password" bind:value={password} autocomplete={code ? "new-password" : "current-password"} minlength={code ? 10 : 1} required /></label>
       {#if err}<div class="err" role="alert"><b>{err.title}.</b> {err.message}</div>{/if}
+      {#if !code}<p class="s">Forgot your password? Ask the person who invited you.</p>{/if}
       <button class="btn" disabled={busy}>{busy ? "…" : code ? "Create my account" : "Sign in"}</button>
     {/if}
   </form>

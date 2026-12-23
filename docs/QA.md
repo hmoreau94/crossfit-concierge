@@ -38,8 +38,8 @@ Any Deciplus email and password "works" when connecting (verification is faked).
 
 Drive it with the browser tool at an iPhone viewport (390x844), screenshots to `.n8n-werk/qa/`.
 
-1. Sign in as admin: This week shows decisions per rule; set away dates (first day today, last day required; with a booked class inside, the popup offers to keep or cancel it) and remove them; copy the calendar link.
-2. My classes: tap a slot, create, edit and delete a rule; try an invalid time.
+1. Sign in as admin: Schedule > Upcoming shows decisions per weekly class; set away dates (first day today, last day required; with a booked class inside, the popup offers to keep or cancel it) and remove them; Profile > Add to calendar.
+2. Schedule > Every week: tap a weekly class to edit or remove it; Add a weekly class opens the picker, tap a slot to add one; try an invalid time.
 3. WOD: levels, kg/lb, a day with no WOD (after 27 Dec), a closed day (24-25 Dec).
 4. Profile: add a warm-up (admin), invite someone, change password.
 5. Sign out, sign in as member: onboarding, then connect Deciplus.
@@ -51,6 +51,6 @@ Report what is broken, with screenshots, and do not change code unless asked.
 ## Automated smoke tests
 
 `frontend/e2e/` holds Playwright specs that start this QA mode themselves (port 8100, so stop a manual one first) and
-drive it at iPhone size with real taps: sign in, every tab (Today, This week, My classes, WOD), every sheet, pull to refresh, the member onboarding screen and sign out. Shared helpers are in `helpers.ts`. Run them with
+drive it at iPhone size with real taps: sign in, every tab (Today, Schedule, WOD), every sheet, pull to refresh, the member onboarding screen and sign out. Shared helpers are in `helpers.ts`. Run them with
 `cd frontend && npm run build && npm run e2e` (once: `npx playwright install chromium`; set `E2E_PYTHON` to the venv
 python if `python` is not it). CI runs them as the `e2e` job. Traces of a failed run are in `frontend/test-results/`.

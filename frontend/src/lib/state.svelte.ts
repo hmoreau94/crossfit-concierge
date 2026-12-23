@@ -8,7 +8,15 @@ import type { Health, Me, Pause, Rule, Timetable, Week, WodDay } from "./types";
 const WOD_FRESH_MS = 5 * 60_000;
 
 class Store {
-  tab = $state<"t" | "w" | "c" | "o">("t");
+  tab = $state<"today" | "schedule" | "wod">("today");
+  /** Schedule tab: what is coming up, or the classes booked every week. Starts on the weekly list while there are none. */
+  scheduleView = $state<"up" | "wk">("up");
+  /** The Away sheet can be opened from the banner, the Schedule tab and Profile: one flag, one sheet (mounted in App). */
+  awayOpen = $state(false);
+  /** Open the class picker when the Schedule tab shows (first-run setup ends there). */
+  openPicker = $state(false);
+  /** A day the WOD tab should open on (set by Today's "Tomorrow and the week"). */
+  wodOpenOn: string | null = null;
   /** undefined: not asked yet. null: signed out. */
   me = $state<Me | null | undefined>(undefined);
   rules = $state<Rule[]>([]);

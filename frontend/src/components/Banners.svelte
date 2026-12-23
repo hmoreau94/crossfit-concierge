@@ -23,7 +23,7 @@
   <div class="banner warn" role="status">{@render warnIcon()}<div><b>{app.health.title}</b>{app.health.message ?? "Deciplus isn’t answering. We’ll keep trying. Nothing for you to do."}</div></div>
 {/if}
 {#if p.state === "active" && p.to}
-  <div class="banner warn" role="status">{@render warnIcon()}<div><b>You’re away until {fmtDay(p.to)}</b>{lastDay ? "Today is your last day away. Booking starts again tomorrow." : `Nothing is booked until then. Booking starts again ${fmtDay(addDays(p.to, 1))}.`}</div></div>
+  <div class="banner warn" role="status">{@render warnIcon()}<div><b>You’re away until {fmtDay(p.to)}</b>{lastDay ? "Today is your last day away. Booking starts again tomorrow." : `Nothing is booked until then. Booking starts again ${fmtDay(addDays(p.to, 1))}.`}<br /><button class="act" onclick={() => (app.awayOpen = true)}>Edit dates</button></div></div>
 {:else if p.state === "upcoming" && p.from && p.to}
-  <div class="banner info" role="status">{@render infoIcon()}<div><b>Away from {fmtDay(p.from)}</b>No classes booked from {fmtDay(p.from)} to {fmtDay(p.to)}, both days included.</div></div>
+  <div class="banner info" role="status">{@render infoIcon()}<div><b>Away from {fmtDay(p.from)}</b>No classes booked from {fmtDay(p.from)} to {fmtDay(p.to)}, both days included.<br /><button class="act" onclick={() => (app.awayOpen = true)}>Edit dates</button></div></div>
 {/if}
