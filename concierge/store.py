@@ -169,9 +169,17 @@ def track_bookings(db: sqlite3.Connection, user_id: int, sessions: list, now: da
             upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, "cancelled", reason="cancelled by the member")
 
 
-def failed_bookings(db: sqlite3.Connection, user_id: int) -> dict[int, str]:
-    """Classes the engine tried and could not book, with a sentence for the member."""
-    return {b["session_id"]: b["reason"] or "Deciplus said no." for b in list_bookings(db, user_id, ("failed",))}
+FAILED_TTL_S = 3600  # a "Not booked" lasts this long, then the engine tries the class again (pass renewed, quota freed)
+
+
+def failed_bookings(db: sqlite3.Connection, user_id: int, now: datetime | None = None) -> dict[int, str]:
+    """Classes the engine tried and could not book recently, with a sentence for the member."""
+    out = {}
+    for b in list_bookings(db, user_id, ("failed",)):
+        if now is not None and (now - datetime.fromisoformat(b["updated_at"])).total_seconds() >= FAILED_TTL_S:
+            continue
+        out[b["session_id"]] = b["reason"] or "Deciplus said no."
+    return out
 
 
 def cancelled_session_ids(db: sqlite3.Connection, user_id: int) -> frozenset[int]:

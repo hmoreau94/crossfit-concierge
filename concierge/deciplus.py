@@ -126,7 +126,7 @@ class DeciplusClient:
         caller re-reads the schedule instead of guessing."""
         url = f"{BASE}/members/v1/booking/{int(session_id)}/{action}"
         try:
-            r = self.http.post(url, timeout=30)
+            r = self.http.post(url, timeout=(5, 20))
         except requests.RequestException as e:
             raise DeciplusError(f"unreachable or slow, the booking may or may not have gone through: {e}") from e
         if r.status_code == 429:
@@ -141,7 +141,7 @@ class DeciplusClient:
         code, message = (str(rule.get("code") or ""), str(rule.get("message") or "")) if isinstance(rule, dict) else ("", "")
         if code == "BOOKING_COMPLETE":
             raise DeciplusSessionFull(code, message)
-        if r.status_code == 401 or (r.status_code == 403 and not code):
+        if r.status_code == 401:
             raise DeciplusAuthError("token refused")
         if 400 <= r.status_code < 500:
             raise DeciplusBookingRefused(code, message or f"HTTP {r.status_code}")

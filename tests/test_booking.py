@@ -101,7 +101,7 @@ def test_permanent_refusal_is_recorded_once_and_not_asked_again(services, live):
     assert store.failed_bookings(services.db, 1)
 
 
-def test_unclear_refusals_are_retried_then_given_up(services, live):
+def test_unclear_refusals_are_retried_then_given_up(services, live, clock):
     calls = []
 
     def book(user, s, waitlist):
@@ -109,7 +109,10 @@ def test_unclear_refusals_are_retried_then_given_up(services, live):
         raise DeciplusBookingRefused("SOMETHING_NEW", "who knows")
 
     services.book_session = book
-    outcomes = [engine.tick(services)[0]["outcome"] for _ in range(3)]
+    outcomes = []
+    for _ in range(3):
+        outcomes.append(engine.tick(services)[0]["outcome"])
+        clock.value += timedelta(minutes=6)  # tries count only when spaced out (see test_ticks_close_together_count_once)
     assert outcomes == ["retry", "retry", "failed"] and len(calls) == 3 * engine.TRIES_PER_TICK
     assert engine.tick(services) == []
 
@@ -146,7 +149,7 @@ def test_refused_login_stops_the_member_and_flags_login(services, live):
     assert store.get_state(services.db, "engine_state", None, 1) == "login"
 
 
-def test_rate_limit_is_retried_next_tick_not_hammered(services, live):
+def test_rate_limit_backs_off_like_the_sync_and_stops_all_booking(services, live, clock):
     calls = []
 
     def book(user, s, waitlist):
@@ -154,8 +157,13 @@ def test_rate_limit_is_retried_next_tick_not_hammered(services, live):
         raise DeciplusRateLimited("429")
 
     services.book_session = book
+    assert engine.tick(services)[0]["outcome"] == "retry" and len(calls) == 1  # one request, no hammering
+    clock.value += timedelta(minutes=4)
     engine.tick(services)
-    assert len(calls) == engine.TRIES_PER_TICK
+    assert len(calls) == 1  # still inside the 5 minute wait: nothing is sent, not even a read
+    clock.value += timedelta(minutes=2)
+    engine.tick(services)
+    assert len(calls) == 2  # wait over: one more try
 
 
 def test_paused_or_cancelled_classes_are_not_booked(services, live):
@@ -349,3 +357,101 @@ def test_engine_and_real_client_against_a_local_fake_deciplus(services, live, mo
     assert [p[1].rsplit("/", 2)[-2:] for p in posts[1:]] == [[str(sid), "addMember"]]  # exactly one booking call
     assert all(p[2] == "T0K" for p in seen if "/authenticate" not in p[1])  # the logged-in token is what is sent
     assert len([p for p in posts if p[1].endswith("/authenticate")]) == 1  # one login for reads and booking
+
+
+# --- fixes from the code review ---------------------------------------------------------------------------------
+
+def test_dry_run_setting_fails_closed(monkeypatch):
+    import importlib
+
+    for value, expected in (("0", False), ("1", True), ("true", True), ("yes", True), ("", True), ("off", True), (" 0 ", False)):
+        monkeypatch.setenv("CONCIERGE_DRY_RUN", value)
+        monkeypatch.setenv("CONCIERGE_OPTIONS_FILE", "/nonexistent")
+        monkeypatch.setenv("CONCIERGE_ENV_FILE", "/nonexistent")
+        assert importlib.reload(settings).DRY_RUN is expected, value
+    monkeypatch.delenv("CONCIERGE_DRY_RUN")
+    assert importlib.reload(settings).DRY_RUN is True
+    importlib.reload(settings)
+
+
+def test_a_403_without_a_rule_is_a_refusal_not_a_login_problem():
+    with pytest.raises(DeciplusBookingRefused):
+        client_with(Resp(403, {}))[0].book(1)
+
+
+def test_a_refused_class_is_tried_again_after_an_hour(services, live, clock):
+    ok = {"n": 0}
+
+    def book(user, s, waitlist):
+        ok["n"] += 1
+        raise DeciplusBookingRefused("MEMBER_DONT_HAVE_VALID_PRODUCT", "no pass")
+
+    services.book_session = book
+    engine.tick(services)
+    clock.value += timedelta(minutes=30)
+    assert engine.tick(services) == [] and ok["n"] == 1
+    clock.value += timedelta(minutes=40)  # pass renewed meanwhile
+    services.book_session = lambda user, s, waitlist: BookResult("booked")
+    assert engine.tick(services)[0]["outcome"] == "booked"
+
+
+def test_ticks_close_together_count_once(services, live, clock):
+    """Several classes opening in the same minute each run a tick: that is one failed try, not three."""
+    def book(user, s, waitlist):
+        raise DeciplusBookingRefused("SOMETHING_NEW", "who knows")
+
+    services.book_session = book
+    for _ in range(5):
+        assert engine.tick(services)[0]["outcome"] == "retry"
+        clock.value += timedelta(seconds=20)
+
+
+def test_holiday_mode_switched_on_while_waiting_is_respected(services, live):
+    """The user row used by the tick is read fresh, and again before each class."""
+    sid = session_id("2026-12-29", "07:00")
+    flipped = []
+
+    def book(user, s, waitlist):
+        flipped.append(s)
+        return BookResult("booked")
+
+    services.book_session = book
+    other = store.insert_rule(services.db, live["id"], 2, "07:00", "CrossFit", None, True)  # Wed 30 Dec
+    real_sleep = services.sleep
+
+    def pause_during_wait(sec):  # the member taps "holiday" between the two classes
+        store.set_pause(services.db, live["id"], "2027-01-30")
+        real_sleep(sec)
+
+    services.sleep = pause_during_wait
+    acts = engine.tick(services)
+    assert flipped == [sid] and [a["session_id"] for a in acts] == [sid]
+
+
+def test_a_timeout_with_a_failed_reread_is_not_posted_again(services, live):
+    calls = []
+
+    def book(user, s, waitlist):
+        calls.append(s)
+        raise DeciplusError("timed out")
+
+    services.book_session = book
+    real = services.fetch_sessions
+    state = {"first": True}
+
+    def fetch(user):
+        if state["first"]:  # the tick's own sync works, the re-read after the timeout does not
+            state["first"] = False
+            return real(user)
+        raise DeciplusError("down")
+
+    services.fetch_sessions = fetch
+    assert engine.tick(services)[0]["outcome"] == "retry" and len(calls) == 1
+
+
+def test_a_calendar_feed_skips_failed_classes(client, services, live):
+    services.book_session = lambda user, s, waitlist: (_ for _ in ()).throw(DeciplusBookingRefused("MEMBER_DONT_HAVE_VALID_PRODUCT", "x"))
+    engine.tick(services)
+    token = client.get("/api/calendar").json()["url"].rsplit("/", 1)[-1]
+    ics = client.get(f"/calendar/{token}").text
+    assert "20261229T0" not in ics.replace("-", "").replace(":", "")  # the refused Tue 29 Dec class is not in the feed

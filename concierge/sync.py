@@ -99,6 +99,19 @@ def _sync(s: Services, user, now: datetime) -> str:
     return state
 
 
+def backing_off(s: Services, uid: int) -> bool:
+    """True while a 429 back-off is running for this user: no Deciplus call (read or booking) until it ends."""
+    until = store.get_state(s.db, "retry_after", None, uid)
+    return bool(until and s.now() < datetime.fromisoformat(until))
+
+
+def start_backoff(s: Services, uid: int) -> None:
+    """A booking got a 429: wait like the sync does after one (5 min, doubling per failure in a row)."""
+    n = int(store.get_state(s.db, "consecutive_failures", "0", uid)) + 1
+    wait = min(settings.RATE_LIMIT_BACKOFF_MIN * 2 ** (n - 1), settings.RATE_LIMIT_BACKOFF_MAX_MIN)
+    store.set_state(s.db, uid, consecutive_failures=str(n), retry_after=(s.now() + timedelta(minutes=wait)).isoformat())
+
+
 def freshness(s: Services, user) -> dict:
     """Last successful sync time and whether the data is older than the stale threshold."""
     last = store.get_state(s.db, "last_sync_ok", None, user["id"])

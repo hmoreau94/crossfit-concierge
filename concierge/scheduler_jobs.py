@@ -31,7 +31,7 @@ def pending_openings(s: Services) -> list:
             rules = store.enabled_rules(s.db, u["id"])
             paused = date.fromisoformat(u["paused_until"]) if u["paused_until"] else None
             cancelled = store.cancelled_session_ids(s.db, u["id"])
-            failed = store.failed_bookings(s.db, u["id"])
+            failed = store.failed_bookings(s.db, u["id"], now)
             for day in sorted({x.start.date() for x in sessions}):
                 if (day - now.date()).days > settings.MAX_DAYS + 7:
                     continue
