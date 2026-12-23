@@ -16,8 +16,7 @@ from .services import Services
 log = logging.getLogger("concierge.wod")
 REFRESH_HOURS = 6
 NOT_PUBLISHED_MINUTES = 15  # "not published yet" is remembered this long, so a week view doesn't ask BTWB again for each such day
-RECHECK_MIN_SECONDS = 30  # pulling to refresh asks BTWB again about such a day, but not more often than this
-REMEMBER_DAYS = 14  # only days this close to today are remembered as "not published": any other date would just grow the table
+RECHECK_MIN_SECONDS = 10  # pulling to refresh asks BTWB again about such a day, but not more often than this
 LEVELS = wod.LEVELS
 
 
@@ -30,6 +29,13 @@ def _gym_closed(day: date, sessions: list[Session]) -> bool | None:
         return False
     horizon = max(s.start.date() for s in sessions)
     return True if day <= horizon else None
+
+
+def _forget_expired_empties(s: Services, now: datetime) -> None:
+    """Rows that say "not published" and are past their memory are useless: drop them so browsing many dates can't grow the table."""
+    for day, stamp in store.empty_wod_cache(s.db):
+        if now - datetime.fromisoformat(stamp) >= timedelta(minutes=NOT_PUBLISHED_MINUTES):
+            store.delete_wod_cache(s.db, day)
 
 
 def _entries(s: Services, day: date, recheck: bool = False) -> tuple[list[dict] | None, str | None, bool]:
@@ -64,8 +70,8 @@ def _entries(s: Services, day: date, recheck: bool = False) -> tuple[list[dict] 
         return raw, stamp, False
     if cached:  # BTWB now says nothing: keep the copy we have
         return cached[0], cached[1], False
-    if abs((day - now.date()).days) <= REMEMBER_DAYS:
-        store.put_wod_cache(s.db, key, [], stamp)  # not published yet: remembered briefly (see above)
+    store.put_wod_cache(s.db, key, [], stamp)  # not published yet: remembered briefly (see above)
+    _forget_expired_empties(s, now)
     return None, None, False
 
 

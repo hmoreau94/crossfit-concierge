@@ -142,14 +142,14 @@ def test_recheck_does_not_reask_about_past_days(client, services, clock):
     assert calls == ["2026-12-21"]  # a past day is never worth a forced check
 
 
-def test_not_published_is_only_remembered_near_today(client, services):
+def test_expired_not_published_rows_are_dropped_so_the_table_does_not_grow(client, services, clock):
     services.fetch_wod = lambda day: []
-    client.get("/api/wod/2026-12-24")
-    client.get("/api/wod/2030-01-01")
-    client.get("/api/wod/2001-01-01")
-    assert store.get_wod_cache(services.db, "2026-12-24") == ([], services.now().isoformat(timespec="seconds"))
-    assert store.get_wod_cache(services.db, "2030-01-01") is None  # far dates would only grow the table
-    assert store.get_wod_cache(services.db, "2001-01-01") is None
+    for d in ("2026-12-24", "2030-01-01", "2001-01-01"):
+        client.get("/api/wod/" + d)
+    assert len(store.empty_wod_cache(services.db)) == 3  # all remembered for now, wherever they are
+    clock.value = clock.value + timedelta(minutes=20)
+    client.get("/api/wod/2026-12-30")  # the next "not published" answer cleans up the expired ones
+    assert [d for d, _ in store.empty_wod_cache(services.db)] == ["2026-12-30"]
 
 
 def test_expired_not_published_and_btwb_down_is_flagged_stale_and_kept(client, services, clock):

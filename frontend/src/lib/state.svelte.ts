@@ -20,9 +20,11 @@ class Store {
   /** Workouts by week (keyed by the Monday): kept between tab visits so switching tabs shows them at once. */
   wodWeeks = $state<Record<string, { days: WodDay[]; at: number }>>({});
   private wodBusy = new Map<string, Promise<void>>();
-  /** Per week, the number of the latest request: an older answer that arrives late must not overwrite a newer one. */
-  private wodSeq = new Map<string, number>();
+  /** Requests are numbered. Per week, the number of the newest answer shown: an older answer that arrives late must not overwrite it,
+   *  but it is still used when the newer request failed. After a sign-out nothing numbered before it is shown. */
+  private wodApplied = new Map<string, number>();
   private wodCount = 0;
+  private wodFloor = 0;
   /** The week the WOD tab last showed: pull to refresh checks it again whichever week it is. */
   wodShown: string | null = null;
   private lastPull = 0;
@@ -85,12 +87,12 @@ class Store {
     if (!recheck && have && Date.now() - have.at < WOD_FRESH_MS) return Promise.resolve();
     const running = this.wodBusy.get(start);
     if (running && !recheck) return running;
-    const seq = ++this.wodCount;  // never reused, not even after a sign-out
-    this.wodSeq.set(start, seq);
+    const seq = ++this.wodCount;
     const p = (async () => {
       const w = await this.guard(() => api.wod(start, 7, recheck));
-      if (this.wodSeq.get(start) !== seq) return;  // a newer request (or a sign-out) came meanwhile: its answer counts, not this one
-      if (w) this.wodWeeks[start] = { days: w.days, at: Date.now() };
+      if (!w || seq <= Math.max(this.wodFloor, this.wodApplied.get(start) ?? 0)) return;  // failed, or a newer answer (or a sign-out) came first
+      this.wodApplied.set(start, seq);
+      this.wodWeeks[start] = { days: w.days, at: Date.now() };
     })().finally(() => { if (this.wodBusy.get(start) === p) this.wodBusy.delete(start); });
     this.wodBusy.set(start, p);
     return p;
@@ -138,7 +140,7 @@ class Store {
     } finally {  // even when the server call fails: the next person on this phone must not see this account's data
       this.me = null;
       this.rules = []; this.week = null; this.health = null; this.timetable = null; this.wodWeeks = {};
-      this.wodSeq.clear(); this.wodBusy.clear(); this.wodShown = null;  // answers still on their way are dropped
+      this.wodFloor = this.wodCount; this.wodApplied.clear(); this.wodBusy.clear(); this.wodShown = null;  // answers still on their way are dropped
       this.pause = { state: "none", from: null, to: null };
       if ("caches" in window) await caches.delete("data-v2");
     }

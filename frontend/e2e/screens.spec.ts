@@ -180,10 +180,34 @@ test("a slow answer does not overwrite a newer one for the same week", async ({ 
   await pull(page);
   await newer;
   await expect(page.getByRole("button", { name: "MON 14" })).toBeVisible();
+  const late = page.waitForResponse((r) => r.url().includes("start=2026-12-14") && !r.url().includes("recheck"));
   release();
-  await page.waitForTimeout(300); // let the late answer arrive
+  await late;
+  await page.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); // let the page handle it
   await expect(page.getByRole("button", { name: "MON 14" })).toBeVisible();
   await expect(page.getByRole("button", { name: "MON 21" })).toHaveCount(0);
+});
+
+test("a good answer arriving late is kept when the newer request failed", async ({ page }) => {
+  await tab(page, "WOD");
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let held = false;
+  await page.route("**/api/wod?*", async (route) => {
+    const url = route.request().url();
+    if (!url.includes("start=2026-12-14")) return route.continue();
+    if (url.includes("recheck")) return route.abort();  // the newer request fails
+    if (!held) { held = true; await gate; }
+    await route.continue();  // the first request answers well, but late
+  });
+  await page.getByRole("button", { name: "Previous week" }).tap();
+  await expect(page.getByText("Week of 14")).toBeVisible();
+  const failed = page.waitForEvent("requestfailed", (r) => r.url().includes("recheck=true"));
+  await pull(page);
+  await failed;
+  await expect(page.getByRole("button", { name: "MON 14" })).toHaveCount(0);
+  release();
+  await expect(page.getByRole("button", { name: "MON 14" })).toBeVisible();
 });
 
 test("signing out forgets the workouts: the next person starts from the placeholder", async ({ page }) => {
