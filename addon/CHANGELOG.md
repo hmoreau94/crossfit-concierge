@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- New: practice mode is gone. The app now always books your classes for real, and joins the waitlist when a class is full, as soon as booking opens. If you had Practice mode on, booking starts for real with this update.
+- Better: the "Practice mode" switch is removed from the add-on Configuration tab, and the Practice mode banners are gone from the app.
+- Better: when you pick away dates and choose to cancel the classes already booked in them, they are now really cancelled, with no practice-mode message.
+
 ## 0.4.3
 
 - Better: the WOD and Today screens now open instantly when you switch tabs. The week's workouts are kept and refreshed quietly in the background, and pulling down to refresh retries a week that failed to load.
