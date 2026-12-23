@@ -14,10 +14,8 @@ ports:
 map:
   - data:rw
 options:
-  dry_run: true
   public_url: "https://crossfit.moreau.my"
   timezone: "Europe/Paris"
 schema:
-  dry_run: bool
   public_url: url
   timezone: str

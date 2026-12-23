@@ -1,4 +1,4 @@
-"""Hard limits: the code default is dry-run, the only Deciplus writes are login and the two booking calls (no cancel),
+"""Hard limits: the only Deciplus writes are login and the two booking calls (no cancel),
 only the engine books, and there are no secrets in the repo."""
 import re
 import socket
@@ -6,13 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from concierge import settings
-
 SRC = Path(__file__).parent.parent / "concierge"
-
-
-def test_dry_run_is_on_by_default():
-    assert settings.DRY_RUN is True
 
 
 def test_deciplus_client_writes_only_login_and_booking():
@@ -30,11 +24,11 @@ def test_deciplus_client_writes_only_login_and_booking():
 
 
 def test_only_the_engine_books():
-    """The booking call is wired in main.py and called from engine.py, nowhere else; and the engine checks DRY_RUN."""
+    """The booking call is wired in main.py and called from engine.py, nowhere else; and the engine only books when a booker is wired in."""
     callers = [f.name for f in SRC.glob("*.py") if re.search(r"\bbook_session\(", f.read_text())]
     assert callers == ["engine.py"]
     engine = (SRC / "engine.py").read_text()
-    assert "not settings.DRY_RUN and s.book_session is not None" in engine
+    assert "live = s.book_session is not None" in engine
     for f in SRC.glob("*.py"):
         if f.name not in ("deciplus.py", "deciplus_source.py"):
             assert not re.search(r"\.(book|join_waitlist)\(", f.read_text()), f.name
@@ -49,7 +43,6 @@ def test_cancel_is_one_delete_used_only_for_away_dates():
     assert callers == ["routes_away.py"]
     users = sorted(f.name for f in SRC.glob("*.py") if re.search(r"\b(cancel_booking|make_canceller)\b", f.read_text()))
     assert users == ["deciplus_cancel.py", "main.py"]
-    assert "not settings.DRY_RUN" in (SRC / "routes_away.py").read_text()  # no real cancel in dry-run
 
 
 def test_no_network_in_tests():

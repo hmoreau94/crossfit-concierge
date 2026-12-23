@@ -26,7 +26,6 @@ def _load_ha_options(path: Path) -> None:
     except (OSError, ValueError):
         return
     mapping = {
-        "dry_run": ("CONCIERGE_DRY_RUN", lambda v: "1" if v else "0"),
         "public_url": ("CONCIERGE_PUBLIC_URL", str),
         "timezone": ("CONCIERGE_TZ", str),
     }
@@ -47,8 +46,6 @@ BTWB_API_URL = os.environ.get("BTWB_API_URL", "https://webwidgets.prod.btwb.com/
 # Public widget key of the gym's own website; not a secret.
 BTWB_API_KEY = os.environ.get("BTWB_API_KEY", "6ewusmsbqbgasnzu6fhm35r2")
 BTWB_TRACK_ID = int(os.environ.get("BTWB_TRACK_ID", "817657"))
-# Fails closed: only an explicit "0" books for real. "true", "yes", "" or a typo all stay in dry-run.
-DRY_RUN = os.environ.get("CONCIERGE_DRY_RUN", "1").strip() != "0"
 HORIZON_DAYS = int(os.environ.get("CONCIERGE_HORIZON_DAYS", "28"))  # how far ahead the schedule is read
 MAX_DAYS = int(os.environ.get("CONCIERGE_MAX_DAYS", "10"))  # booking window: classes up to this many days ahead (admin setting)
 STALE_AFTER_MIN = int(os.environ.get("CONCIERGE_STALE_AFTER_MIN", "30"))  # older data is flagged stale

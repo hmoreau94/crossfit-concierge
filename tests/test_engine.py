@@ -21,7 +21,7 @@ def test_tick_logs_would_book_inside_window_only(services, clock, caplog):
     with caplog.at_level("INFO", logger="concierge.engine"):
         acts = engine.tick(services)
     assert [a["verb"] for a in acts] == ["book"] and acts[0]["starts_at"].startswith("2026-12-29T07:00")
-    assert "DRY-RUN would book" in caplog.text
+    assert "NO-BOOKER would book" in caplog.text
 
 
 def test_outside_window_and_not_yet_bookable_are_ignored(services, clock):

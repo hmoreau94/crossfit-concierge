@@ -46,16 +46,14 @@ def test_preview_lists_held_classes_inside_both_end_days(client, services):
     assert client.get("/api/pause/preview", params={"from": "2026-12-29", "to": "2026-12-30"}).json()["classes"] == []
 
 
-def test_dry_run_cancel_changes_nothing(client, services):
-    services.cancel_session = lambda user, sid: pytest.fail("must not cancel in practice mode")
+def test_a_build_that_cannot_cancel_reports_it_and_still_saves_the_period(client, services):
     out = put(client, "2026-12-24", "2026-12-28", cancel=True).json()
-    assert out["dry_run"] is True and out["cancelled"] == [] and [c["date"] for c in out["would_cancel"]] == ["2026-12-28"]
+    assert out["cancelled"] == [] and [c["date"] for c in out["failed"]] == ["2026-12-28"]
     assert client.get("/api/pause").json()["state"] == "upcoming"  # the period itself is saved
 
 
 @pytest.fixture
-def live(monkeypatch, services):
-    monkeypatch.setattr("concierge.settings.DRY_RUN", False)
+def live(services):
     done = []
     services.cancel_session = lambda user, sid: done.append(sid)
     # like Deciplus: a cancelled class is free again on the next read
@@ -65,7 +63,7 @@ def live(monkeypatch, services):
 
 def test_live_cancel_marks_classes_as_ours_not_the_members(client, services, live):
     out = put(client, "2026-12-22", "2026-12-28", cancel=True).json()
-    assert out["dry_run"] is False and len(out["cancelled"]) == 2 and out["failed"] == []
+    assert len(out["cancelled"]) == 2 and out["failed"] == []
     assert len(live) == 2
     user = store.user_by_email(services.db, "me@example.test")
     rows = store.list_bookings(services.db, user["id"], ("cancelled",))

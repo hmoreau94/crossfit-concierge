@@ -15,7 +15,7 @@ def failing(exc):
 
 def test_before_first_sync(client):
     h = client.get("/api/health").json()
-    assert h["dry_run"] is True and h["state"] == "failed" and h["last_sync"] is None and h["stale"] is True
+    assert h["state"] == "failed" and h["last_sync"] is None and h["stale"] is True
 
 
 def test_ok_after_sync(client, services):

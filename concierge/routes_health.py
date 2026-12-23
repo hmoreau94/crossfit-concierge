@@ -3,7 +3,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
 
-from . import settings, store, sync
+from . import store, sync
 from . import auth
 from .routes_rules import svc
 
@@ -31,7 +31,7 @@ def health(request: Request, s=Depends(svc)):
     token = request.cookies.get(auth.COOKIE)
     user = auth.user_for_token(s.db, token) if token else None
     if user is None:
-        return {"ok": True, "dry_run": settings.DRY_RUN, "scheduler": _scheduler(s)}
+        return {"ok": True, "scheduler": _scheduler(s)}
     uid = user["id"]
     if not s.has_credentials(user):
         state, never, fresh = "login", True, {"stale": True, "last_sync": None}
@@ -48,7 +48,7 @@ def health(request: Request, s=Depends(svc)):
         level, title, message = "warn", "Auto-booking is starting", "No schedule has been read yet."
     return {
         "ok": state == "ok", "state": state, "level": level, "title": title, "message": message,
-        "dry_run": settings.DRY_RUN, "stale": fresh["stale"], "last_sync": fresh["last_sync"],
+        "stale": fresh["stale"], "last_sync": fresh["last_sync"],
         "last_tick": store.get_state(s.db, "last_tick"), "consecutive_failures": int(store.get_state(s.db, "consecutive_failures", "0", uid)),
         "note": store.get_state(s.db, "engine_note", None, uid) or None, "scheduler": _scheduler(s),
     }

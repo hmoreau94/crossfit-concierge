@@ -16,11 +16,6 @@ router = APIRouter(prefix="/api")
 log = logging.getLogger("concierge.away")
 
 
-def _can_cancel(s) -> bool:
-    """Cancelling for real needs a build that can do it and live mode. Otherwise the app only says what it would do."""
-    return not settings.DRY_RUN and getattr(s, "cancel_session", None) is not None
-
-
 def _held(s, user, period: away.Away) -> list:
     """Classes held inside the period, from a fresh read of the schedule when we can (last snapshot otherwise)."""
     if s.has_credentials(user):
@@ -48,7 +43,7 @@ def get_pause(s=Depends(svc), user=Depends(current_user)):
 def preview(from_: date = Query(alias="from"), to: date = Query(), s=Depends(svc), user=Depends(current_user)):
     """Classes the member already holds inside these dates, so the app can offer to cancel them."""
     period = _period(from_, to, s.now().date())
-    return {"classes": [away.describe(x) for x in _held(s, user, period)], "dry_run": not _can_cancel(s)}
+    return {"classes": [away.describe(x) for x in _held(s, user, period)]}
 
 
 def _catch_up(s) -> None:
@@ -69,7 +64,7 @@ def put_pause(body: AwayIn, tasks: BackgroundTasks, s=Depends(svc), user=Depends
     away (those already open) or when they open (the others), not at the next 10-minute sync.
     """
     today = s.now().date()
-    out = {"cancelled": [], "failed": [], "would_cancel": [], "dry_run": not _can_cancel(s)}
+    out = {"cancelled": [], "failed": []}
     if body.first is None:
         store.set_away(s.db, user["id"], None, None)
         tasks.add_task(_catch_up, s)
@@ -80,17 +75,16 @@ def put_pause(body: AwayIn, tasks: BackgroundTasks, s=Depends(svc), user=Depends
         out |= {"state": period.state(today), "from": period.first.isoformat(), "to": period.last.isoformat()}
         if body.cancel_bookings:
             held = _held(s, user, period)
-            if not _can_cancel(s):
-                out["would_cancel"] = [away.describe(x) for x in held]
-            else:
-                _cancel(s, user, held, out)
+            _cancel(s, user, held, out)
     tasks.add_task(_catch_up, s)
     return out
 
 
 def _cancel(s, user, held: list, out: dict) -> None:
     uid = user["id"]
-    assert not settings.DRY_RUN and s.cancel_session is not None, "never cancel in dry-run"
+    if s.cancel_session is None:  # a build that cannot cancel (tests)
+        out["failed"] += [{**away.describe(x), "reason": "Cancelling isn’t available right now."} for x in held]
+        return
     if sync.backing_off(s, uid):  # a 429 is still being waited out: same rule as reads and bookings
         out["failed"] += [{**away.describe(x), "reason": "Deciplus asked us to slow down. Try again in a few minutes."} for x in held]
         return

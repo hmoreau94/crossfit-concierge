@@ -1,10 +1,10 @@
-"""Booking engine: decide what to book now and, unless in dry-run, book it.
+"""Booking engine: decide what to book now and book it.
 
 Window rule (same as the old system): a class is considered when it is bookable (bookable_at has passed),
 has not started, and starts within today+MAX_DAYS (today and tomorrow included). Days inside the member's away period (first and last day included) are skipped.
 
 Safety rules of the live path:
-  - nothing is booked in dry-run (CONCIERGE_DRY_RUN=1, the default in code) or when this build has no booker;
+  - nothing is booked when this build has no booker wired in (tests, QA);
   - one tick at a time per member, so the sync job and an "opening" job never book the same class twice;
   - a class is asked for at most once per try; after a timeout we read the schedule again before trying again,
     because the booking may have gone through;
@@ -187,9 +187,9 @@ def book_for(s: Services, user, actions: list[dict]) -> list[dict]:
 
 
 def tick(s: Services, max_age_s: float = 0) -> list[dict]:
-    """One engine run: sync every connected user's schedule, then book (or, in dry-run, log) what the rules ask for."""
+    """One engine run: sync every connected user's schedule, then book what the rules ask for (or, with no booker wired in, only log it)."""
     actions = []
-    live = not settings.DRY_RUN and s.book_session is not None
+    live = s.book_session is not None  # tests and QA wire no booker: they never book
     for user in store.all_users(s.db):
         if not s.has_credentials(user):
             continue  # not signed up yet, or no Deciplus login: nothing to read
@@ -217,9 +217,8 @@ def tick(s: Services, max_age_s: float = 0) -> list[dict]:
             log.exception("engine tick failed for user %s; continuing with the others", user["id"])
             store.log_run(s.db, False, f"user {user['id']}: unexpected error, see the server log")
     if not live:
-        mode = "DRY-RUN" if settings.DRY_RUN else "LIVE-DISABLED"  # no booker wired in (tests, QA): never books
         for a in actions:
-            line = f"{mode} would {a['verb']} {a['type']} '{a['name']}' at {a['starts_at']} (session {a['session_id']}, user {a['user_id']})"
+            line = f"NO-BOOKER would {a['verb']} {a['type']} '{a['name']}' at {a['starts_at']} (session {a['session_id']}, user {a['user_id']})"
             log.info(line)
             store.log_run(s.db, True, line)
     store.set_state(s.db, last_tick=s.now().isoformat(), last_tick_actions=str(len(actions)))

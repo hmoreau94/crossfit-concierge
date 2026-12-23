@@ -4,8 +4,8 @@ export type RuleIn = { weekday: number; time: string; type: string; exact_name?:
 /** The away period: first and last day are both included. */
 export type Pause = { state: "none" | "upcoming" | "active"; from: string | null; to: string | null };
 export type AwayClass = { session_id: number; date: string; time: string; name: string; type: string; status: "booked" | "waitlist"; reason?: string };
-export type AwayPreview = { classes: AwayClass[]; dry_run: boolean };
-export type AwayResult = Pause & { dry_run: boolean; cancelled: AwayClass[]; failed: AwayClass[]; would_cancel: AwayClass[] };
+export type AwayPreview = { classes: AwayClass[] };
+export type AwayResult = Pause & { cancelled: AwayClass[]; failed: AwayClass[] };
 export type AwayIn = { from: string | null; to: string | null; cancel_bookings?: boolean };
 
 export type EntryStatus = "booked" | "would_book" | "waitlist" | "would_waitlist" | "skipped" | "closed" | "paused" | "past" | "failed";
@@ -15,7 +15,7 @@ export type Entry = {
 };
 export type Day = { date: string; weekday: number; entries: Entry[] };
 export type Week = {
-  dry_run: boolean; engine_state: string; stale: boolean; last_sync: string | null; age_minutes: number | null;
+  engine_state: string; stale: boolean; last_sync: string | null; age_minutes: number | null;
   away: Pause; days: Day[];
 };
 
@@ -34,7 +34,7 @@ export type WodWeek = { track_id: number; units: string; days: WodDay[] };
 
 export type Health = {
   ok: boolean; state: "ok" | "retrying" | "login" | "failed" | string; level: "ok" | "warn" | "bad" | string;
-  title: string; message: string | null; dry_run: boolean; stale: boolean; last_sync: string | null;
+  title: string; message: string | null; stale: boolean; last_sync: string | null;
 };
 
 export interface Me {
