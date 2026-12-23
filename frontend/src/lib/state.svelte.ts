@@ -20,6 +20,11 @@ class Store {
   /** Workouts by week (keyed by the Monday): kept between tab visits so switching tabs shows them at once. */
   wodWeeks = $state<Record<string, { days: WodDay[]; at: number }>>({});
   private wodBusy = new Map<string, Promise<void>>();
+  /** Per week, the number of the latest request: an older answer that arrives late must not overwrite a newer one. */
+  private wodSeq = new Map<string, number>();
+  private wodCount = 0;
+  /** The week the WOD tab last showed: pull to refresh checks it again whichever week it is. */
+  wodShown: string | null = null;
   private lastPull = 0;
   offline = $state(false);
   /** A new service worker is installed and waiting. */
@@ -80,17 +85,21 @@ class Store {
     if (!recheck && have && Date.now() - have.at < WOD_FRESH_MS) return Promise.resolve();
     const running = this.wodBusy.get(start);
     if (running && !recheck) return running;
+    const seq = ++this.wodCount;  // never reused, not even after a sign-out
+    this.wodSeq.set(start, seq);
     const p = (async () => {
       const w = await this.guard(() => api.wod(start, 7, recheck));
+      if (this.wodSeq.get(start) !== seq) return;  // a newer request (or a sign-out) came meanwhile: its answer counts, not this one
       if (w) this.wodWeeks[start] = { days: w.days, at: Date.now() };
     })().finally(() => { if (this.wodBusy.get(start) === p) this.wodBusy.delete(start); });
     this.wodBusy.set(start, p);
     return p;
   }
 
-  /** This week and every week already opened. */
+  /** This week and the week on the WOD tab (even if its first load failed): two requests at most, however many weeks were browsed. */
   private refreshWod(recheck: boolean): Promise<unknown> {
-    const weeks = new Set([mondayOf(isoToday()), ...Object.keys(this.wodWeeks)]);
+    const weeks = new Set([mondayOf(isoToday())]);
+    if (this.wodShown) weeks.add(this.wodShown);
     return Promise.all([...weeks].map((w) => this.loadWod(w, recheck)));
   }
 
@@ -129,6 +138,7 @@ class Store {
     } finally {  // even when the server call fails: the next person on this phone must not see this account's data
       this.me = null;
       this.rules = []; this.week = null; this.health = null; this.timetable = null; this.wodWeeks = {};
+      this.wodSeq.clear(); this.wodBusy.clear(); this.wodShown = null;  // answers still on their way are dropped
       this.pause = { state: "none", from: null, to: null };
       if ("caches" in window) await caches.delete("data-v2");
     }

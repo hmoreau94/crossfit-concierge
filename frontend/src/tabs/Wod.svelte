@@ -14,7 +14,7 @@
   /** Kept in the shared store: coming back to this tab shows the last copy at once, and refreshes it if it is old. */
   const data = $derived(app.wodWeeks[start]);
 
-  $effect(() => { const s = start; untrack(() => app.loadWod(s)); });
+  $effect(() => { const s = start; untrack(() => { app.wodShown = s; app.loadWod(s); }); });
 
   const current = $derived(data?.days.find((d) => d.date === day));
   const blocks = $derived(current?.by_level[app.level] ?? []);

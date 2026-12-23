@@ -16,6 +16,8 @@ from .services import Services
 log = logging.getLogger("concierge.wod")
 REFRESH_HOURS = 6
 NOT_PUBLISHED_MINUTES = 15  # "not published yet" is remembered this long, so a week view doesn't ask BTWB again for each such day
+RECHECK_MIN_SECONDS = 30  # pulling to refresh asks BTWB again about such a day, but not more often than this
+REMEMBER_DAYS = 14  # only days this close to today are remembered as "not published": any other date would just grow the table
 LEVELS = wod.LEVELS
 
 
@@ -34,13 +36,16 @@ def _entries(s: Services, day: date, recheck: bool = False) -> tuple[list[dict] 
     """(raw entries or None when unpublished, fetched_at, stale).
 
     A cached empty list means BTWB said "not published yet" a moment ago. It is trusted for NOT_PUBLISHED_MINUTES,
-    unless `recheck` (the person pulled to refresh) asks BTWB again.
+    unless `recheck` (the person pulled to refresh) asks BTWB again: only for today and later, and at most every
+    RECHECK_MIN_SECONDS, so repeated pulls (or a script) can't turn into a stream of BTWB requests.
     """
     key = day.isoformat()
     cached = store.get_wod_cache(s.db, key)
     now = s.now()
     if cached and not cached[0]:
-        if not recheck and now - datetime.fromisoformat(cached[1]) < timedelta(minutes=NOT_PUBLISHED_MINUTES):
+        age = now - datetime.fromisoformat(cached[1])
+        forced = recheck and day >= now.date() and age >= timedelta(seconds=RECHECK_MIN_SECONDS)
+        if age < timedelta(minutes=NOT_PUBLISHED_MINUTES) and not forced:
             return None, None, False
         cached = None
     if cached:
@@ -59,7 +64,8 @@ def _entries(s: Services, day: date, recheck: bool = False) -> tuple[list[dict] 
         return raw, stamp, False
     if cached:  # BTWB now says nothing: keep the copy we have
         return cached[0], cached[1], False
-    store.put_wod_cache(s.db, key, [], stamp)  # not published yet: remembered briefly (see above)
+    if abs((day - now.date()).days) <= REMEMBER_DAYS:
+        store.put_wod_cache(s.db, key, [], stamp)  # not published yet: remembered briefly (see above)
     return None, None, False
 
 

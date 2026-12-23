@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import requests
 
-from concierge import store
+from concierge import store, wod_service
 from conftest import FIX
 
 DAYS = json.loads((FIX / "btwb_main_week.json").read_text())
@@ -98,6 +98,7 @@ def test_not_published_is_remembered_briefly_and_recheck_bypasses(client, servic
     assert client.get("/api/wod/2026-12-24").json()["published"] is False
     assert client.get("/api/wod/2026-12-24").json()["published"] is False
     assert calls == ["2026-12-24"]  # second visit did not ask BTWB
+    clock.value = clock.value + timedelta(seconds=wod_service.RECHECK_MIN_SECONDS + 1)
     client.get("/api/wod?start=2026-12-24&days=1&recheck=true")
     assert calls == ["2026-12-24"] * 2  # pull to refresh asks again
     clock.value = clock.value + timedelta(minutes=20)
@@ -112,3 +113,54 @@ def test_published_after_not_published_shows_up_once_memory_expires(client, serv
     assert client.get("/api/wod/2026-12-23").json()["published"] is False
     clock.value = clock.value + timedelta(minutes=16)
     assert client.get("/api/wod/2026-12-23").json()["published"] is True
+
+
+def test_recheck_is_throttled_and_only_for_today_and_later(client, services, clock):
+    calls = []
+    def empty(day):
+        calls.append(day)
+        return []
+    services.fetch_wod = empty
+    client.get("/api/wod?start=2026-12-23&days=2")  # today and tomorrow: both remembered as not published
+    assert calls == ["2026-12-23", "2026-12-24"]
+    client.get("/api/wod?start=2026-12-23&days=2&recheck=true")
+    assert len(calls) == 2  # pulled again straight away: nothing new asked
+    clock.value = clock.value + timedelta(seconds=wod_service.RECHECK_MIN_SECONDS + 1)
+    client.get("/api/wod?start=2026-12-23&days=2&recheck=true")
+    assert len(calls) == 4  # a pull after the minimum interval asks again
+
+
+def test_recheck_does_not_reask_about_past_days(client, services, clock):
+    calls = []
+    def empty(day):
+        calls.append(day)
+        return []
+    services.fetch_wod = empty
+    client.get("/api/wod/2026-12-21")  # yesterday, not published: remembered
+    clock.value = clock.value + timedelta(seconds=wod_service.RECHECK_MIN_SECONDS + 1)
+    client.get("/api/wod?start=2026-12-21&days=1&recheck=true")
+    assert calls == ["2026-12-21"]  # a past day is never worth a forced check
+
+
+def test_not_published_is_only_remembered_near_today(client, services):
+    services.fetch_wod = lambda day: []
+    client.get("/api/wod/2026-12-24")
+    client.get("/api/wod/2030-01-01")
+    client.get("/api/wod/2001-01-01")
+    assert store.get_wod_cache(services.db, "2026-12-24") == ([], services.now().isoformat(timespec="seconds"))
+    assert store.get_wod_cache(services.db, "2030-01-01") is None  # far dates would only grow the table
+    assert store.get_wod_cache(services.db, "2001-01-01") is None
+
+
+def test_expired_not_published_and_btwb_down_is_flagged_stale_and_kept(client, services, clock):
+    services.fetch_wod = lambda day: []
+    client.get("/api/wod/2026-12-24")
+    clock.value = clock.value + timedelta(minutes=20)  # the memory has expired
+    def down(day):
+        raise requests.ConnectionError("x")
+    services.fetch_wod = down
+    d = client.get("/api/wod/2026-12-24").json()
+    assert d["published"] is False and d["stale"] is True
+    assert store.get_wod_cache(services.db, "2026-12-24") is not None  # the row is not lost
+    wire(services)  # BTWB is back and the day is published now
+    assert client.get("/api/wod/2026-12-24").json()["published"] is True
