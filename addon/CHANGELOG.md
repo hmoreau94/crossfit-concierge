@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Fix: classes that start tomorrow or today are now booked too. Before, the app only booked classes at least 3 days ahead, so tomorrow's class showed "Will book" but was never booked.
+- New: "Away dates" replace "Back on": pick a first and last day, both included, and no class is booked on either. If classes are already booked in that period, the app offers to cancel them, and booking resumes right away if you end your away period early. Classes you cancelled yourself stay cancelled.
+
 ## 0.4.1
 
 - Better: the add-on Log tab now shows what the app does when booking opens: each class it books, puts on the waitlist, or cannot book (with the reason), and whether the app is in practice mode or live.
