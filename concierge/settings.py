@@ -50,8 +50,7 @@ BTWB_TRACK_ID = int(os.environ.get("BTWB_TRACK_ID", "817657"))
 # Fails closed: only an explicit "0" books for real. "true", "yes", "" or a typo all stay in dry-run.
 DRY_RUN = os.environ.get("CONCIERGE_DRY_RUN", "1").strip() != "0"
 HORIZON_DAYS = int(os.environ.get("CONCIERGE_HORIZON_DAYS", "28"))  # how far ahead the schedule is read
-MIN_DAYS = int(os.environ.get("CONCIERGE_MIN_DAYS", "3"))  # booking window, days ahead (admin setting)
-MAX_DAYS = int(os.environ.get("CONCIERGE_MAX_DAYS", "10"))
+MAX_DAYS = int(os.environ.get("CONCIERGE_MAX_DAYS", "10"))  # booking window: classes up to this many days ahead (admin setting)
 STALE_AFTER_MIN = int(os.environ.get("CONCIERGE_STALE_AFTER_MIN", "30"))  # older data is flagged stale
 SYNC_EVERY_MIN = int(os.environ.get("CONCIERGE_SYNC_EVERY_MIN", "10"))
 MIN_SYNC_GAP_S = int(os.environ.get("CONCIERGE_MIN_SYNC_GAP_S", "60"))  # opening the app never re-reads Deciplus more often than this
