@@ -75,22 +75,29 @@ def put_pause(body: AwayIn, tasks: BackgroundTasks, s=Depends(svc), user=Depends
         tasks.add_task(_catch_up, s)
         return {"state": "none", "from": None, "to": None, **out}
     period = _period(body.first, body.last, today)
-    store.set_away(s.db, user["id"], period.first.isoformat(), period.last.isoformat())  # saved first: nothing gets booked meanwhile
-    out |= {"state": period.state(today), "from": period.first.isoformat(), "to": period.last.isoformat()}
-    if body.cancel_bookings:
-        held = _held(s, user, period)
-        if not _can_cancel(s):
-            out["would_cancel"] = [away.describe(x) for x in held]
-        else:
-            _cancel(s, user, held, out)
+    with engine._user_lock(user["id"]):  # same order as engine.tick: a booking in flight finishes before we read what is held
+        store.set_away(s.db, user["id"], period.first.isoformat(), period.last.isoformat())  # saved first: nothing gets booked meanwhile
+        out |= {"state": period.state(today), "from": period.first.isoformat(), "to": period.last.isoformat()}
+        if body.cancel_bookings:
+            held = _held(s, user, period)
+            if not _can_cancel(s):
+                out["would_cancel"] = [away.describe(x) for x in held]
+            else:
+                _cancel(s, user, held, out)
     tasks.add_task(_catch_up, s)
     return out
 
 
 def _cancel(s, user, held: list, out: dict) -> None:
     uid = user["id"]
+    assert not settings.DRY_RUN and s.cancel_session is not None, "never cancel in dry-run"
+    if sync.backing_off(s, uid):  # a 429 is still being waited out: same rule as reads and bookings
+        out["failed"] += [{**away.describe(x), "reason": "Deciplus asked us to slow down. Try again in a few minutes."} for x in held]
+        return
     with sync._lock(uid):  # no schedule read can land between our DELETE and the mark that says it was ours
-        for x in held:
+        for i, x in enumerate(held):
+            if i:
+                s.sleep(engine.BETWEEN_CLASSES_S)  # be gentle with Deciplus
             info = away.describe(x)
             # marked as ours first, not "cancelled by the member": it must be booked again if the member comes back early
             store.upsert_booking(s.db, uid, x.id, x.start.isoformat(), x.name, x.type, info["status"], reason=store.AWAY_REASON)
@@ -100,6 +107,7 @@ def _cancel(s, user, held: list, out: dict) -> None:
             except DeciplusAuthError:
                 reason, stop = "Deciplus refused the login.", True  # nothing else will work with this login
             except DeciplusRateLimited:
+                sync.start_backoff(s, uid)  # the engine and the sync wait too
                 reason, stop = "Deciplus asked us to slow down. Try again in a few minutes.", True
             except DeciplusCancelUnsure as e:
                 log.warning("cancel of session %s unsure: %s", x.id, e)
@@ -112,6 +120,8 @@ def _cancel(s, user, held: list, out: dict) -> None:
                 store.upsert_booking(s.db, uid, x.id, x.start.isoformat(), x.name, x.type, info["status"])  # still booked, not ours
                 out["failed"].append({**info, "reason": reason})
                 if stop:
+                    done = {c["session_id"] for c in out["cancelled"]} | {c["session_id"] for c in out["failed"]}
+                    out["failed"] += [{**away.describe(y), "reason": reason} for y in held if y.id not in done]
                     break
                 continue
             store.upsert_booking(s.db, uid, x.id, x.start.isoformat(), x.name, x.type, "cancelled", reason=store.AWAY_REASON)

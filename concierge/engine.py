@@ -170,7 +170,7 @@ def book_for(s: Services, user, actions: list[dict]) -> list[dict]:
             continue  # we booked it a moment ago and the schedule read has not caught up yet
         if i and touched:
             s.sleep(BETWEEN_CLASSES_S)
-        if _stop_reason(s, uid):  # holiday mode switched on, account removed or rate limited while we were busy
+        if _stop_reason(s, uid):  # away dates saved, account removed or rate limited while we were busy
             break
         user = store.get_user(s.db, uid)
         period = away.current_away(user, s.now().date())

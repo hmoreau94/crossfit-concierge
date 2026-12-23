@@ -1,6 +1,6 @@
 """The away period: both days included, classes already booked, coming back early."""
 from dataclasses import replace
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -93,8 +93,9 @@ def test_rate_limit_stops_the_loop_and_unsure_keeps_the_mark(client, services, l
         raise DeciplusRateLimited("slow down")
     services.cancel_session = limited
     out = put(client, "2026-12-22", "2026-12-28", cancel=True).json()
-    assert len(seen) == 1 and len(out["failed"]) == 1 and "slow down" in out["failed"][0]["reason"]  # one try, not one per class
+    assert len(seen) == 1 and len(out["failed"]) == 2 and "slow down" in out["failed"][0]["reason"]  # one try, not one per class; the other is reported
     assert client.get("/api/pause").json()["state"] == "active"
+    store.set_state(services.db, store.user_by_email(services.db, "me@example.test")["id"], retry_after=None)  # back-off over
 
     def unsure(user, sid):
         raise DeciplusCancelUnsure("timeout")
@@ -159,7 +160,70 @@ def test_away_cancelled_class_is_not_kept_out_by_the_manual_cancel_rule(services
 
 
 def test_away_helpers():
-    a = Away(__import__("datetime").date(2026, 12, 28), __import__("datetime").date(2026, 12, 30))
-    d = __import__("datetime").date
+    d = date
+    a = Away(d(2026, 12, 28), d(2026, 12, 30))
     assert a.covers(d(2026, 12, 28)) and a.covers(d(2026, 12, 30)) and not a.covers(d(2026, 12, 31)) and not a.covers(d(2026, 12, 27))
     assert a.resumes == d(2026, 12, 31) and a.state(d(2026, 12, 31)) == "none" and a.state(d(2026, 12, 30)) == "active"
+
+
+def test_a_class_booked_back_by_hand_loses_the_away_mark(services):
+    """The app cancelled it, the member booked it again and then cancelled it themselves: that one is theirs."""
+    user = store.create_user(services.db, "y@example.test", "Y", "h", False)
+    s = Session(id=8, activity_id=1, name="CrossFit", start=datetime.fromisoformat("2026-12-29T07:00:00+01:00"),
+                duration=3600, capacity=10, booked=1, bookable_at=NOW, status="registered")
+    store.upsert_booking(services.db, user["id"], 8, s.start.isoformat(), "CrossFit", "CrossFit", "cancelled", reason=store.AWAY_REASON)
+    store.track_bookings(services.db, user["id"], [s])  # held again: the member booked it
+    store.track_bookings(services.db, user["id"], [replace(s, status="available")])  # and cancelled it by hand
+    assert store.cancelled_session_ids(services.db, user["id"]) == frozenset({8})
+
+
+def test_cancel_waits_out_a_rate_limit_and_starts_one(client, services, live):
+    def limited(user, sid):
+        raise DeciplusRateLimited("slow down")
+    services.cancel_session = limited
+    out = put(client, "2026-12-22", "2026-12-28", cancel=True).json()
+    assert len(out["failed"]) == 2 and out["cancelled"] == []  # the class we did not try is reported too
+    seen = []
+    services.cancel_session = lambda user, sid: seen.append(sid)
+    out = put(client, "2026-12-22", "2026-12-28", cancel=True).json()
+    assert seen == [] and len(out["failed"]) == 2  # the back-off is on: no Deciplus call at all
+
+
+def test_cancel_pauses_between_classes(client, services, live):
+    pauses = []
+    services.sleep = pauses.append
+    put(client, "2026-12-22", "2026-12-28", cancel=True)
+    assert pauses == [engine.BETWEEN_CLASSES_S]  # two classes, one pause
+
+
+def test_migration_turns_a_return_date_into_a_last_day(tmp_path, monkeypatch):
+    from concierge import db as dbmod
+    old = tmp_path / "old"
+    old.mkdir()
+    for f in dbmod.MIGRATIONS.glob("*.sql"):
+        if not f.name.startswith("0004"):
+            (old / f.name).write_text(f.read_text())
+    full = dbmod.MIGRATIONS
+    conn = dbmod.connect(tmp_path / "m.db") if False else None
+    import sqlite3
+    conn = sqlite3.connect(tmp_path / "m.db")
+    conn.row_factory = sqlite3.Row
+    monkeypatch.setattr(dbmod, "MIGRATIONS", old)
+    dbmod.migrate(conn)
+    today = date.today()
+    cases = {"future": (today + timedelta(days=10)).isoformat(), "past": (today - timedelta(days=3)).isoformat(),
+             "returns_today": today.isoformat(), "none": None}
+    for name, until in cases.items():
+        store.create_user(conn, f"{name}@example.test", name, "h", False)
+        conn.execute("UPDATE users SET paused_until = ? WHERE email = ?", (until, f"{name}@example.test"))
+    conn.commit()
+    monkeypatch.setattr(dbmod, "MIGRATIONS", full)
+    assert dbmod.migrate(conn) == ["0004_away_period.sql"]
+    rows = {r["email"].split("@")[0]: (r["away_from"], r["away_to"]) for r in conn.execute("SELECT email, away_from, away_to FROM users")}
+    assert rows["future"] == (today.isoformat(), (today + timedelta(days=9)).isoformat())  # return date - 1 day, both days included
+    assert rows["past"] == (None, None) and rows["returns_today"] == (None, None) and rows["none"] == (None, None)
+
+
+def test_the_longest_period_is_a_year_and_a_day_more_is_refused(client):
+    assert put(client, "2026-12-22", "2027-12-22").status_code == 200  # 366 days, both included
+    assert put(client, "2026-12-22", "2027-12-23").status_code == 422

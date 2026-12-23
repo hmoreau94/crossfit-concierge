@@ -164,7 +164,7 @@ def track_bookings(db: sqlite3.Connection, user_id: int, sessions: list, now: da
         if x.status in held:
             kind = "booked" if x.status == "registered" else "waitlist"
             # an away-cancel in flight keeps its mark, so a read taken just before the DELETE can't erase it
-            keep = prev["reason"] if prev is not None and prev["reason"] == AWAY_REASON else None
+            keep = AWAY_REASON if prev is not None and prev["reason"] == AWAY_REASON and prev["status"] in ("booked", "waitlist") else None
             upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, kind, reason=keep)
         elif prev is not None and prev["status"] in ("booked", "waitlist"):
             if now is not None and prev["reason"] == AUTO_REASON and (now - datetime.fromisoformat(prev["updated_at"])).total_seconds() < RECENT_S:
