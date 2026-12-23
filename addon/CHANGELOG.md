@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+
+- New: the app now has three tabs: Today, Schedule and WOD. Today shows your next class on one line, then today's workout, with your level and kg/lb right there.
+- New: Schedule has two views. "Upcoming" shows what is booked or will be booked for the coming days, and your away dates. "Every week" is where you add, change or remove your weekly classes.
+- Better: on the WOD tab, days when the gym is closed are marked, and today is highlighted.
+- Better: your level (Rx, Scaled…) is now chosen on Today or in your profile, with a short explanation of each level.
+- Better: your profile is grouped into Status, Workouts, Booking, Account and Admin. Away dates and "Add to calendar" are in there too.
+- Better: classes you repeat each week are now called "weekly classes" everywhere, and the screens stay readable with large text sizes.
+- Fix: signing out now clears the workouts and bookings saved on the phone, so the next person to sign in on it never sees yours.
+
 ## 0.5.0
 
 - New: practice mode is gone. The app now always books your classes for real, and joins the waitlist when a class is full, as soon as booking opens. If you had Practice mode on, booking starts for real with this update.
