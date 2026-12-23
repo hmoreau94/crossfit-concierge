@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- New: the app can now really book your classes and join the waitlist when a class is full, at the minute booking opens. It stays in practice mode (nothing is booked) until you turn on "Practice mode" off in the add-on settings.
+- New: a class the gym refuses (for example your membership does not cover it) shows as "Not booked" with the reason, and the app tries again later.
+- Better: if the booking system is slow or asks the app to slow down, the app checks what is really booked before trying again, so you are never booked twice.
+
 ## 0.3.7
 
 - Fix: a class that already took place today now shows as done instead of "Gym closed".
