@@ -17,7 +17,7 @@ def qa_client(tmp_path):
 def test_admin_sees_week_wod_and_rules(qa_client):
     assert qa_client.post("/api/login", json={"email": ADMIN[0], "password": QA_PW}).status_code == 200
     week = qa_client.get("/api/week").json()
-    assert week["dry_run"] is True and week["days"] and week["engine_state"] == "ok"
+    assert week["days"] and week["engine_state"] == "ok"
     assert len(qa_client.get("/api/rules").json()) == 3
     assert qa_client.get("/api/wod/2026-12-22").json()["published"] is True
 

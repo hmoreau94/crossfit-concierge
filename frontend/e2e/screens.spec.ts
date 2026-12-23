@@ -33,7 +33,7 @@ test("tab bar switches screens and marks the current one", async ({ page }) => {
 
 test("Today: next class, level filter and the week ahead", async ({ page }) => {
   await tab(page, "Today");
-  await expect(page.getByText("Will waitlist").first()).toBeVisible(); // next class is full, dry-run says what it would do
+  await expect(page.getByText("Will waitlist").first()).toBeVisible(); // next class is full: QA wires in no booker, so it only says what it would do
   await expect(page.getByText("Will book").first()).toBeVisible();
   await expect(page.getByText("Shoulder Press")).toBeVisible();
   const beginner = page.getByRole("button", { name: "Beginner" });

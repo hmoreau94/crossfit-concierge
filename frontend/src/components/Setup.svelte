@@ -41,7 +41,6 @@
       <li>The app books it for you as soon as Deciplus opens it.</li>
       <li>This week shows what’s booked, and what’s coming.</li>
     </ol>
-    {#if app.health?.dry_run}<div class="banner info"><div><b>Practice mode</b>Nothing is booked for real yet. You’ll see what would happen.</div></div>{/if}
     <button class="btn" onclick={() => finish(true)}>Pick my classes</button>
     <button class="btn g" onclick={() => finish(false)}>Skip for now</button>
   {/if}

@@ -22,9 +22,6 @@
 {:else if app.health?.state === "retrying"}
   <div class="banner warn" role="status">{@render warnIcon()}<div><b>{app.health.title}</b>{app.health.message ?? "Deciplus isn’t answering. We’ll keep trying. Nothing for you to do."}</div></div>
 {/if}
-{#if app.health?.dry_run}
-  <div class="banner info" role="status">{@render infoIcon()}<div><b>Practice mode</b>Nothing is booked for real yet. This shows what would happen.</div></div>
-{/if}
 {#if p.state === "active" && p.to}
   <div class="banner warn" role="status">{@render warnIcon()}<div><b>You’re away until {fmtDay(p.to)}</b>{lastDay ? "Today is your last day away. Booking starts again tomorrow." : `Nothing is booked until then. Booking starts again ${fmtDay(addDays(p.to, 1))}.`}</div></div>
 {:else if p.state === "upcoming" && p.from && p.to}

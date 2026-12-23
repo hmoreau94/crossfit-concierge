@@ -33,7 +33,7 @@ class Services:
     # (user row, session id, waitlist) -> BookResult; raises Deciplus* errors. None means this build cannot book (tests, QA).
     book_session: Callable[[sqlite3.Row, int, bool], object] | None = None
     sleep: Callable[[float], None] = time.sleep  # tests replace it so a retry does not wait
-    # (user row, session id) -> None; cancels one booking. None means this build cannot cancel (dry-run, tests, QA).
+    # (user row, session id) -> None; cancels one booking. None means this build cannot cancel (tests).
     cancel_session: Callable[[sqlite3.Row, int], None] | None = None
     extras: dict = field(default_factory=dict)
 

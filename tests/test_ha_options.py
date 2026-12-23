@@ -10,7 +10,7 @@ def test_ha_options_map_to_env(tmp_path, monkeypatch):
     f = tmp_path / "options.json"
     f.write_text(json.dumps({"dry_run": True, "deciplus_email": "a@b.c", "deciplus_password": "leftover", "public_url": "https://x.example"}))
     settings._load_ha_options(f)
-    assert os.environ["CONCIERGE_DRY_RUN"] == "1"
+    assert "CONCIERGE_DRY_RUN" not in os.environ  # the old dry_run option is gone: a leftover value is ignored
     assert "DECIPLUS_EMAIL" not in os.environ and "DECIPLUS_PASSWORD" not in os.environ  # credentials never come from options
     assert os.environ["CONCIERGE_PUBLIC_URL"] == "https://x.example"
     for k in ("CONCIERGE_DRY_RUN", "CONCIERGE_PUBLIC_URL"):

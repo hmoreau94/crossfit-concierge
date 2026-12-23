@@ -1,7 +1,7 @@
 """APScheduler wiring. State is rebuilt from SQLite at startup, so a restart loses nothing.
 
 Jobs:
-  sync  every SYNC_EVERY_MIN minutes: engine tick (sync, then book what the rules ask for; dry-run only logs it)
+  sync  every SYNC_EVERY_MIN minutes: engine tick (sync, then book what the rules ask for)
   open-<session id>  one-shot at each upcoming bookable_at that matches a rule, so the booking happens on the minute
 """
 import logging

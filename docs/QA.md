@@ -21,7 +21,7 @@ directory (default `$TMPDIR/crossfit-concierge-qa`). It refuses any directory th
 | WOD | `tests/fixtures/btwb_main_week.json` (21-27 Dec 2026 only; other days show "not published") |
 | Clock | fixed at Tue 2026-12-22 09:00 Europe/Paris (`--now` to change it) |
 | Scheduler | off. `GET /api/week` re-reads the fixture, nothing runs in the background |
-| Booking | none: QA has no booker wired in, so nothing is booked whatever the dry-run setting |
+| Booking | none: QA has no booker wired in, so nothing is booked, and cancelling away-date classes is a fake that changes nothing |
 | Warm-up | empty until an admin writes one |
 
 ## Logins (throwaway, only exist in the QA data dir)

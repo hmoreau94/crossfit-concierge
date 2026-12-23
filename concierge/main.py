@@ -69,5 +69,4 @@ def default_services() -> Services:
 def app_factory() -> FastAPI:
     """For uvicorn: `uvicorn concierge.main:app_factory --factory --port 8099`."""
     configure_logging()
-    logging.getLogger("concierge").info("booking mode: %s", "DRY-RUN (nothing is booked)" if settings.DRY_RUN else "LIVE (bookings are real)")
     return create_app(run_scheduler=True)

@@ -21,8 +21,7 @@ def session_id(day: str, hhmm: str, type_: str = "CrossFit") -> int:
 
 @pytest.fixture
 def live(services, clock, monkeypatch):
-    """A member with a Tue 07:00 rule, a booker that records calls, live mode on, and 4 days before Tue 29 Dec."""
-    monkeypatch.setattr(settings, "DRY_RUN", False)
+    """A member with a Tue 07:00 rule, a booker that records calls, and 4 days before Tue 29 Dec."""
     u = store.ensure_user(services.db, services.user_email, services.user_name)
     store.insert_rule(services.db, u["id"], 1, "07:00", "CrossFit", None, True)
     clock.value = datetime(2026, 12, 25, 9, 0, tzinfo=PARIS)
@@ -50,12 +49,6 @@ def test_live_tick_books_the_matching_class_once(services, live):
     assert bookings(services, 1, "booked") == [(sid, "booked")]
     engine.tick(services)  # the fixture schedule does not change, but the booking is remembered
     assert services.calls == [(sid, False)]
-
-
-def test_dry_run_never_calls_the_booker(services, live, monkeypatch):
-    monkeypatch.setattr(settings, "DRY_RUN", True)
-    acts = engine.tick(services)
-    assert acts and services.calls == [] and bookings(services) == []
 
 
 def test_no_booker_wired_never_books(services, live):
@@ -360,19 +353,6 @@ def test_engine_and_real_client_against_a_local_fake_deciplus(services, live, mo
 
 
 # --- fixes from the code review ---------------------------------------------------------------------------------
-
-def test_dry_run_setting_fails_closed(monkeypatch):
-    import importlib
-
-    for value, expected in (("0", False), ("1", True), ("true", True), ("yes", True), ("", True), ("off", True), (" 0 ", False)):
-        monkeypatch.setenv("CONCIERGE_DRY_RUN", value)
-        monkeypatch.setenv("CONCIERGE_OPTIONS_FILE", "/nonexistent")
-        monkeypatch.setenv("CONCIERGE_ENV_FILE", "/nonexistent")
-        assert importlib.reload(settings).DRY_RUN is expected, value
-    monkeypatch.delenv("CONCIERGE_DRY_RUN")
-    assert importlib.reload(settings).DRY_RUN is True
-    importlib.reload(settings)
-
 
 def test_a_403_without_a_rule_is_a_refusal_not_a_login_problem():
     with pytest.raises(DeciplusBookingRefused):

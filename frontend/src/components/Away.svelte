@@ -18,8 +18,7 @@
   let from = $state(existing?.from ?? today);
   let to = $state(existing?.to ?? "");
   let classes = $state<AwayClass[]>([]);
-  let dryRun = $state(true);
-  let result = $state<{ cancelled: AwayClass[]; failed: AwayClass[]; dry: boolean } | null>(null);
+  let result = $state<{ cancelled: AwayClass[]; failed: AwayClass[] } | null>(null);
 
   const started = $derived(existing?.state === "active");  // the first day is behind us: only the last day can move
   const validDates = $derived(/^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to));
@@ -50,7 +49,6 @@
     try {
       const p = await app.guard(() => api.awayPreview(from, to));
       if (!p) return;
-      dryRun = p.dry_run;
       classes = p.classes;
       if (p.classes.length) await go("confirm");
       else await commit(false);
@@ -63,16 +61,15 @@
       const out = await app.guard(() => api.setAway({ from, to, cancel_bookings: cancel }));
       if (!out) return;
       app.pause = { state: out.state, from: out.from, to: out.to };
-      const cancelled = out.cancelled, failed = out.failed, would = out.would_cancel;
+      const cancelled = out.cancelled, failed = out.failed;
       if (failed.length) {
-        result = { cancelled, failed, dry: false };
+        result = { cancelled, failed };
         await go("result");
       } else {
         const kept = classes.length;
         app.toast(
           !kept ? "Away dates saved. No classes were booked in them."
           : !cancel ? `Away dates saved. Your ${kept} ${kept === 1 ? "class is" : "classes are"} kept.`
-          : out.dry_run ? `Away dates saved. Practice mode: ${would.length} would be cancelled, none really were.`
           : `Away dates saved. ${cancelled.length} cancelled.`);
         onclose();
       }
@@ -147,9 +144,6 @@
     <h2 id="away-title" tabindex="-1" bind:this={title}>{classes.length === 1 ? "1 class is" : classes.length + " classes are"} already booked</h2>
     <div class="s">They fall in your away dates, {fmtDay(from, yr)} to {fmtDay(to, yr)}. Keep them or cancel them?</div>
     {@render list(classes)}
-    {#if dryRun}
-      <div class="banner info" role="note"><div><b>Practice mode</b>Nothing is really cancelled. Your places on Deciplus stay as they are. Your away dates are still saved.</div></div>
-    {/if}
     <button class="btn g" disabled={busy} onclick={() => commit(false)}>{busy ? "Saving…" : "Keep them booked"}</button>
     <button class="btn del" disabled={busy} onclick={() => commit(true)}>{busy ? "Saving…" : `Cancel ${classes.length === 1 ? "this class" : "these " + classes.length + " classes"}`}</button>
     <button class="link" disabled={busy} onclick={() => go("form")}>Back to dates</button>

@@ -74,7 +74,6 @@ test.describe("Away dates", () => {
     await expect(dlg.getByRole("heading", { name: "2 classes are already booked" })).toBeFocused();
     await expect(dlg.getByRole("listitem")).toHaveCount(2);
     await expect(dlg.getByText("Mon 28 Dec · 07:00")).toBeVisible();  // the last day is included
-    await expect(dlg.getByText("Practice mode")).toBeVisible();
     await page.keyboard.press("Escape");  // back to the dates, nothing saved
     await expect(page.getByLabel("Last day away")).toHaveValue("2026-12-28");
     await expect(page.getByText(/You’re away|Away from/)).toHaveCount(0);
@@ -88,7 +87,7 @@ test.describe("Away dates", () => {
     await page.getByRole("button", { name: "Save" }).tap();
     await page.getByRole("button", { name: /Cancel these 2 classes/ }).tap();
     await noSheetNoInert(page);
-    await expect(page.getByText("Practice mode: 2 would be cancelled").first()).toBeVisible();
+    await expect(page.getByText("Away dates saved. 2 cancelled.").first()).toBeVisible();
 
     await openAway(page);  // leave the QA data as we found it
     await page.getByRole("button", { name: "End away period now" }).tap();

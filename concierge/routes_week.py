@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api")
 
 @router.get("/week")
 def week(refresh: bool = True, s=Depends(svc), user=Depends(current_user)):
-    """Days from today with the dry-run decision per rule. A failed refresh falls back to the last snapshot."""
+    """Days from today with what the engine does per rule. A failed refresh falls back to the last snapshot."""
     uid = user["id"]
     if refresh and s.has_credentials(user):
         state = sync.sync_schedule(s, user, max_age_s=settings.MIN_SYNC_GAP_S)
@@ -22,5 +22,5 @@ def week(refresh: bool = True, s=Depends(svc), user=Depends(current_user)):
     period = away.current_away(user, s.now().date())
     days = build_week(store.enabled_rules(s.db, user["id"]), sessions, period, s.now().date(), now=s.now(),
                       cancelled=store.cancelled_session_ids(s.db, uid), failed=store.failed_bookings(s.db, uid, s.now())) if raw else []
-    return {"dry_run": settings.DRY_RUN, "engine_state": state, "stale": fresh["stale"], "last_sync": fresh["last_sync"],
+    return {"engine_state": state, "stale": fresh["stale"], "last_sync": fresh["last_sync"],
             "age_minutes": fresh["age_minutes"], "away": away.view(user, s.now().date()), "days": days}

@@ -45,7 +45,7 @@ class DeciplusSource:
         return self._call(user, lambda c: c.sessions_raw(today, end))  # type: ignore[return-value]
 
     def book(self, user, session_id: int, waitlist: bool) -> BookResult:
-        """Take a place (or a waitlist spot) for this member. Only the engine calls this, and only when not in dry-run."""
+        """Take a place (or a waitlist spot) for this member. Only the engine calls this."""
         return self._call(user, lambda c: c.join_waitlist(session_id) if waitlist else c.book(session_id))  # type: ignore[return-value]
 
 

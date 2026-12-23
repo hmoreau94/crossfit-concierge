@@ -5,7 +5,7 @@
 
 What a tester sees (see docs/QA.md): the recorded Deciplus schedule (tests/fixtures/sessions.json), the recorded BTWB
 week (tests/fixtures/btwb_main_week.json), a fixed clock (Tue 2026-12-22 09:00, Europe/Paris, override with --now) and
-two seeded accounts. Nothing here ever books, and no scheduler runs.
+two seeded accounts. Nothing here ever books (no booker is wired in), cancelling is a fake that changes nothing, and no scheduler runs.
 """
 import argparse
 import json
@@ -63,6 +63,7 @@ def build_services(data_dir: Path, now: datetime) -> Services:
 
     services = Services(
         db=conn, fetch_sessions=lambda user: sessions, now=lambda: now, box=box,
+        cancel_session=lambda user, sid: None,  # fake: "cancels" nothing, so the fixture schedule stays the same for every spec
         verify_login=lambda email, password: None,  # any Deciplus login "works"
         has_credentials=store.has_credentials,
         fetch_wod=lambda day: _btwb_raw(day, btwb),

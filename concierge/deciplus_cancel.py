@@ -1,4 +1,4 @@
-"""Cancel one booking on Deciplus (used only for the member's away dates, and never in dry-run).
+"""Cancel one booking on Deciplus (used only for the member's away dates).
 
 Kept apart from deciplus.py on purpose. Checked by hand on a real account: DELETE .../booking/<session id>/cancelMember
 answers 200 and the class is free again on the next schedule read. It works for a waitlist spot too.

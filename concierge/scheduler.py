@@ -1,4 +1,4 @@
-"""Booking engine tick. In dry-run (default) it only reports what it WOULD book."""
+"""Pure decision step of the booking engine: which sessions to book, join on the waitlist, or skip."""
 from dataclasses import dataclass
 
 from .models import Rule, Session

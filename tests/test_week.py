@@ -49,7 +49,7 @@ def test_away_covers_first_and_last_day_included():
 def test_week_endpoint_ok(client, services):
     client.post("/api/rules", json={"weekday": 1, "time": "07:00", "type": "CrossFit"})
     r = client.get("/api/week").json()
-    assert r["engine_state"] == "ok" and r["stale"] is False and r["dry_run"] is True
+    assert r["engine_state"] == "ok" and r["stale"] is False
     assert r["last_sync"].startswith("2026-12-22T09:00") and len(r["days"]) == 11
     day = next(d for d in r["days"] if d["date"] == "2026-12-29")
     assert day["entries"][0]["status"] == "would_book"
