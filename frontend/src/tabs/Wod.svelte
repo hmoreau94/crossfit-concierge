@@ -2,26 +2,19 @@
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
   import Hint from "../components/Hint.svelte";
-  import { onMount } from "svelte";
-  import { api } from "../lib/api";
+  import { untrack } from "svelte";
   import { app } from "../lib/state.svelte";
   import { DAY_SHORT, addDays, dayNum, isoToday, mondayOf } from "../lib/format";
   import WodBoard from "../components/WodBoard.svelte";
-  import type { WodWeek } from "../lib/types";
 
   const LEVELS = ["Rx", "Intermediate", "Beginner", "Masters 55+", "At-Home"];
 
   let start = $state(mondayOf(isoToday()));
   let day = $state(isoToday());
-  let data = $state<WodWeek | null>(null);
+  /** Kept in the shared store: coming back to this tab shows the last copy at once, and refreshes it if it is old. */
+  const data = $derived(app.wodWeeks[start]);
 
-  async function load() {
-    const w = await app.guard(() => api.wod(start, 7));
-    if (w) data = w;
-  }
-  onMount(load);
-  let seenTick = app.refreshTick;
-  $effect(() => { if (app.refreshTick !== seenTick) { seenTick = app.refreshTick; load(); } });
+  $effect(() => { const s = start; untrack(() => app.loadWod(s)); });
 
   const current = $derived(data?.days.find((d) => d.date === day));
   const blocks = $derived(current?.by_level[app.level] ?? []);
@@ -29,8 +22,6 @@
   function shift(n: number) {
     start = addDays(start, n * 7);
     day = start;
-    data = null;
-    load();
   }
 </script>
 

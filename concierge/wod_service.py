@@ -15,6 +15,7 @@ from .services import Services
 
 log = logging.getLogger("concierge.wod")
 REFRESH_HOURS = 6
+NOT_PUBLISHED_MINUTES = 15  # "not published yet" is remembered this long, so a week view doesn't ask BTWB again for each such day
 LEVELS = wod.LEVELS
 
 
@@ -29,11 +30,19 @@ def _gym_closed(day: date, sessions: list[Session]) -> bool | None:
     return True if day <= horizon else None
 
 
-def _entries(s: Services, day: date) -> tuple[list[dict] | None, str | None, bool]:
-    """(raw entries or None when unpublished, fetched_at, stale)."""
+def _entries(s: Services, day: date, recheck: bool = False) -> tuple[list[dict] | None, str | None, bool]:
+    """(raw entries or None when unpublished, fetched_at, stale).
+
+    A cached empty list means BTWB said "not published yet" a moment ago. It is trusted for NOT_PUBLISHED_MINUTES,
+    unless `recheck` (the person pulled to refresh) asks BTWB again.
+    """
     key = day.isoformat()
     cached = store.get_wod_cache(s.db, key)
     now = s.now()
+    if cached and not cached[0]:
+        if not recheck and now - datetime.fromisoformat(cached[1]) < timedelta(minutes=NOT_PUBLISHED_MINUTES):
+            return None, None, False
+        cached = None
     if cached:
         age = now - datetime.fromisoformat(cached[1])
         if day < now.date() or age < timedelta(hours=REFRESH_HOURS):
@@ -44,11 +53,14 @@ def _entries(s: Services, day: date) -> tuple[list[dict] | None, str | None, boo
     except (requests.RequestException, ValueError, KeyError) as e:
         log.warning("WOD fetch failed for %s: %s", key, e)
         return (cached[0], cached[1], True) if cached else (None, None, True)
-    if raw:  # empty = not published yet: don't cache it, ask again next time
-        stamp = now.isoformat(timespec="seconds")
+    stamp = now.isoformat(timespec="seconds")
+    if raw:
         store.put_wod_cache(s.db, key, raw, stamp)
         return raw, stamp, False
-    return (cached[0], cached[1], False) if cached else (None, None, False)
+    if cached:  # BTWB now says nothing: keep the copy we have
+        return cached[0], cached[1], False
+    store.put_wod_cache(s.db, key, [], stamp)  # not published yet: remembered briefly (see above)
+    return None, None, False
 
 
 def _block(b: wod.Block) -> dict:
@@ -61,8 +73,8 @@ def _block(b: wod.Block) -> dict:
     return d
 
 
-def day_view(s: Services, day: date, sessions: list[Session]) -> dict:
-    raw, fetched_at, stale = _entries(s, day)
+def day_view(s: Services, day: date, sessions: list[Session], recheck: bool = False) -> dict:
+    raw, fetched_at, stale = _entries(s, day, recheck)
     blocks = [_block(b) for b in wod.parse_day(raw)] if raw else []
     by_level = {lv: [b for b in blocks if lv in b["levels"] or "all" in b["levels"]] for lv in LEVELS}
     by_level = {lv: bs for lv, bs in by_level.items() if bs}
@@ -75,8 +87,8 @@ def day_view(s: Services, day: date, sessions: list[Session]) -> dict:
     }
 
 
-def week_view(s: Services, start: date, days: int = 7) -> dict:
+def week_view(s: Services, start: date, days: int = 7, recheck: bool = False) -> dict:
     raw = store.latest_snapshot(s.db)  # any user's copy: only used to tell whether the gym is open
     sessions = s.sessions_from(raw) if raw else []
     return {"track_id": wod.settings.BTWB_TRACK_ID, "units": "kg",
-            "days": [day_view(s, start + timedelta(days=i), sessions) for i in range(days)]}
+            "days": [day_view(s, start + timedelta(days=i), sessions, recheck) for i in range(days)]}

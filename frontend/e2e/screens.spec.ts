@@ -108,3 +108,27 @@ test("pull to refresh asks the server again", async ({ page }) => {
   });
   await refetch;
 });
+
+test("WOD is kept between tab visits and pull to refresh asks about unpublished days again", async ({ page }) => {
+  const wodCalls: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/api/wod")) wodCalls.push(r.url()); });
+  await tab(page, "WOD");
+  await expect(page.getByRole("button", { name: "WED 23" })).toBeVisible();
+  const before = wodCalls.length; // sign-in already loaded the week in the background
+  await tab(page, "This week");
+  await tab(page, "WOD");
+  await expect(page.getByRole("button", { name: "WED 23" })).toBeVisible(); // there at once, no skeleton
+  await tab(page, "Today");
+  await tab(page, "WOD");
+  expect(wodCalls.length).toBe(before); // the copy in memory is recent: nothing asked again
+
+  const recheck = page.waitForRequest((r) => r.url().includes("/api/wod") && r.url().includes("recheck=true"));
+  await page.locator("main").evaluate(async (el) => {
+    const touch = (type: string, y: number) =>
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: el, clientX: 150, clientY: y })] }));
+    touch("touchstart", 100);
+    touch("touchmove", 400);
+    touch("touchend", 400);
+  });
+  await recheck;
+});

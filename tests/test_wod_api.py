@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 
 import requests
 
@@ -86,3 +87,28 @@ def test_manual_warmup(client, services):
     client.put("/api/wod/2026-12-23/warmup", json={"text": ""})
     assert client.get("/api/wod/2026-12-23").json()["warmup"] is None
     assert client.put("/api/wod/2026-12-23/warmup", json={"text": "x" * 3000}).status_code == 422
+
+
+def test_not_published_is_remembered_briefly_and_recheck_bypasses(client, services, clock):
+    calls = []
+    def empty(day):
+        calls.append(day)
+        return []
+    services.fetch_wod = empty
+    assert client.get("/api/wod/2026-12-24").json()["published"] is False
+    assert client.get("/api/wod/2026-12-24").json()["published"] is False
+    assert calls == ["2026-12-24"]  # second visit did not ask BTWB
+    client.get("/api/wod?start=2026-12-24&days=1&recheck=true")
+    assert calls == ["2026-12-24"] * 2  # pull to refresh asks again
+    clock.value = clock.value + timedelta(minutes=20)
+    client.get("/api/wod/2026-12-24")
+    assert calls == ["2026-12-24"] * 3  # the memory expired
+
+
+def test_published_after_not_published_shows_up_once_memory_expires(client, services, clock):
+    services.fetch_wod = lambda day: []
+    assert client.get("/api/wod/2026-12-23").json()["published"] is False
+    wire(services)
+    assert client.get("/api/wod/2026-12-23").json()["published"] is False
+    clock.value = clock.value + timedelta(minutes=16)
+    assert client.get("/api/wod/2026-12-23").json()["published"] is True
