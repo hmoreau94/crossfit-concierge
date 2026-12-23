@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- Better: the WOD and Today screens now open instantly when you switch tabs. The week's workouts are kept and refreshed quietly in the background, and pulling down to refresh retries a week that failed to load.
+- Better: when the gym has not published a day's workout yet, the app now checks again at most every few minutes instead of on every visit, so those screens load faster.
+
 ## 0.4.2
 
 - Fix: classes that start tomorrow or today are now booked too. Before, the app only booked classes at least 3 days ahead, so tomorrow's class showed "Will book" but was never booked.
