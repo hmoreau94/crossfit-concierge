@@ -49,6 +49,8 @@ test("This week: rules summary and the days ahead", async ({ page }) => {
   await expect(page.getByText("3 rules: Mon 18:00, Wed 12:15, Fri 18:00.")).toBeVisible();
   await expect(page.getByText("Gym closed").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to calendar" })).toBeVisible();
+  await expect(page.getByText(/^\d\d:\d\d · Gym closed/).first()).toBeVisible(); // a closed day still shows the class time
   await page.getByRole("button", { name: "See my rules" }).tap();
   await expect(page.getByRole("heading", { level: 1, name: "My classes" })).toBeVisible();
 });
@@ -104,6 +106,13 @@ test("WOD: days, week arrows and level", async ({ page }) => {
   await masters.tap();
   await expect(masters).toHaveClass(on);
   await page.getByRole("button", { name: "Rx", exact: true }).tap();
+});
+
+test("WOD: a closed day says so, in the strip and in the card", async ({ page }) => {
+  await tab(page, "WOD");
+  await page.getByRole("button", { name: /Fri 25, gym closed/i }).tap();
+  await expect(page.getByRole("heading", { name: "Gym closed" })).toBeVisible();
+  await expect(page.getByText("Not published")).toHaveCount(0);
 });
 
 test("pull to refresh asks the server again", async ({ page }) => {

@@ -1,6 +1,6 @@
 // Small shared state: the data each tab shows, loaded once and refreshed after changes.
 import { api, ApiError } from "./api";
-import { sw } from "./sw";
+import { clearData, sw } from "./sw";
 import { isoToday, mondayOf } from "./format";
 import type { Health, Me, Pause, Rule, Timetable, Week, WodDay } from "./types";
 
@@ -142,7 +142,7 @@ class Store {
       this.rules = []; this.week = null; this.health = null; this.timetable = null; this.wodWeeks = {};
       this.wodFloor = this.wodCount; this.wodApplied.clear(); this.wodBusy.clear(); this.wodShown = null;  // answers still on their way are dropped
       this.pause = { state: "none", from: null, to: null };
-      if ("caches" in window) await caches.delete("data-v2");
+      await clearData();
     }
   }
 

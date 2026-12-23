@@ -1,6 +1,6 @@
 /* Copied from docs/mockup/index.html: the mock-up is the visual spec. */
-:root{--bg:#eef1f8;--bg2:#dfe7f7;--card:#fff;--ink:#17181c;--mut:#5c6173;--line:#e6e9f1;--acc:#3b5bdb;--accbg:#e4eafc;--onacc:#fff;--dark:#17181c;--ondark:#fff;--ok:#157a47;--okbg:#e3f5ea;--warn:#8a4f00;--warnbg:#fdf0d8;--bad:#b42318;--badbg:#fdecea;--info:#3b5bdb;--infobg:#e4eafc;--grey:#5b6070;--greybg:#eceef4;--sh:0 1px 2px #1b24400d,0 6px 20px #1b24400a}
-@media(prefers-color-scheme:dark){:root{--bg:#0d0e12;--bg2:#141a2c;--card:#181a20;--ink:#f1f2f6;--mut:#9aa0b0;--line:#272a33;--acc:#9db0ff;--accbg:#20274a;--onacc:#10163a;--dark:#f1f2f6;--ondark:#14151a;--ok:#5bd593;--okbg:#14291f;--warn:#f0b35a;--warnbg:#2c2212;--bad:#ff8f85;--badbg:#33171a;--info:#a5b4ff;--infobg:#20274a;--grey:#a3a9b8;--greybg:#23262e;--sh:none}}
+:root{--bg:#eef1f8;--bg2:#dfe7f7;--card:#fff;--ink:#17181c;--mut:#5c6173;--line:#e6e9f1;--acc:#3b5bdb;--accbg:#e4eafc;--onacc:#fff;--dark:#17181c;--ondark:#fff;--ok:#157a47;--okbg:#e3f5ea;--warn:#8a4f00;--warnbg:#fdf0d8;--bad:#b42318;--badbg:#fdecea;--info:#3b5bdb;--infobg:#e4eafc;--grey:#5b6070;--greybg:#eceef4;--sh:0 1px 2px #1b24400d,0 6px 20px #1b24400a;--dot-warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0e12;--bg2:#141a2c;--card:#181a20;--ink:#f1f2f6;--mut:#9aa0b0;--line:#272a33;--acc:#9db0ff;--accbg:#20274a;--onacc:#10163a;--dark:#f1f2f6;--ondark:#14151a;--ok:#5bd593;--okbg:#14291f;--warn:#f0b35a;--warnbg:#2c2212;--bad:#ff8f85;--badbg:#33171a;--info:#a5b4ff;--infobg:#20274a;--grey:#a3a9b8;--greybg:#23262e;--sh:none;--dot-warn:#f0b35a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit}
@@ -9,7 +9,7 @@ header{padding:calc(14px + env(safe-area-inset-top)) 20px 6px;display:flex;align
 h1{font-size:32px;margin:0;letter-spacing:-.035em;font-weight:700;line-height:1.1}
 .cap{font-size:13px;color:var(--mut);margin-top:2px}.cap.stale{color:var(--warn)}
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;font-weight:650;border:0;box-shadow:var(--sh);position:relative;cursor:pointer}
-.dot{position:absolute;right:0;top:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);background:var(--ok)}.dot.warn{background:#e0a030}.dot.bad{background:#d92d20}
+.dot{position:absolute;right:0;top:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);background:var(--ok)}.dot.warn{background:var(--dot-warn)}.dot.bad{background:#d92d20}
 main{flex:1;overflow:auto;padding:8px 16px 110px;-webkit-overflow-scrolling:touch}
 #app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 70%);pointer-events:none;z-index:2}
 nav{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;background:var(--card);border-radius:28px;padding:6px;box-shadow:0 8px 30px #1b244026;z-index:3}
@@ -208,7 +208,7 @@ h1{font-size:28px;letter-spacing:-.035em}
 .setup .steps li.done,.setup .steps li.now{background:var(--acc)}.setup .steps li.now{opacity:.55}
 .setup h1{font-size:28px}.how{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
 .help dl{margin:12px 0 0}.help dt{font-weight:650;margin-top:14px}.help dd{margin:4px 0 0;color:var(--mut);font-size:15px}
-.setup .chips{flex-wrap:wrap;overflow:visible;mask-image:none}
+.setup .chips,.sheet .chips{flex-wrap:wrap;overflow:visible;mask-image:none}
 
 /* WOD resilience: rest, meta, separators, variant */
 .board .tag .vr{opacity:.75;text-transform:uppercase}
@@ -236,3 +236,6 @@ h1{font-size:28px;letter-spacing:-.035em}
 [role=status] .hint{margin-top:10px}
 .cl{list-style:none;margin:12px 0 0;max-height:min(36dvh,260px);overflow:auto;overscroll-behavior:contain}
 h2[tabindex="-1"]:focus{outline:none}
+
+.d .mk{display:block;width:12px;height:12px;margin:2px auto 0;color:var(--mut)}.d.on .mk{color:var(--ondark)}
+.posted{margin-top:8px}.posted summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}

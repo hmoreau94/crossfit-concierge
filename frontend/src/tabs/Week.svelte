@@ -5,10 +5,11 @@
   import { app } from "../lib/state.svelte";
   import { DAY_SHORT, dayNum, fmtDay, parseDay, ruleText } from "../lib/format";
   import Away from "../components/Away.svelte";
-  import { api } from "../lib/api";
+  import { addToCalendar, copyCalendarLink, preloadCalendar } from "../lib/calendar";
   import type { Entry } from "../lib/types";
 
   let awaySheet = $state(false);
+  $effect(() => { preloadCalendar(); });
 
   const PILL: Record<string, [string, string, string]> = {
     booked: ["ok", "✓", "Booked"], would_book: ["ok", "✓", "Will book"], waitlist: ["wl", "⏳", "Waitlist"], would_waitlist: ["wl", "⏳", "Will waitlist"],
@@ -19,26 +20,16 @@
   const good = $derived(rows.filter((r) => ["booked", "would_book", "waitlist", "would_waitlist"].includes(r.e.status)).length);
   const label = (e: Entry) => e.name ?? e.type;
 
-  async function copyLink() {
-    const c = await app.guard(api.calendar);
-    if (!c) return;
-    try {
-      await navigator.clipboard.writeText(c.url);
-      app.toast("Link copied");
-    } catch {
-      app.toast(c.url);
-    }
-  }
 </script>
 
 {#if app.loading && !app.week}
   <Skeleton kind="rows" n={4} />
 {:else}
   <div class="card hero">
-    <div class="ring" role="img" aria-label="{good} of {rows.length} classes booked or planned">
+    {#if rows.length}<div class="ring" role="img" aria-label="{good} of {rows.length} classes booked or planned">
       <svg width="68" height="68" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="{rows.length ? (226.2 * good) / rows.length : 0} 226.2"/></svg>
       <b aria-hidden="true">{good}/{rows.length}</b>
-    </div>
+    </div>{/if}
     <div>
       <h2>{app.pause.state === "active" ? "You’re away" : app.rules.length ? "Auto-booking is on" : "No rules yet"}</h2>
       <div class="s">
@@ -57,7 +48,7 @@
       {const [tone, glyph, txt] = $derived(PILL[e.status] ?? ["skip", "", e.status])}
       <div class="row">
         <div class="date"><small>{DAY_SHORT[(parseDay(d.date).getDay() + 6) % 7]}</small><strong>{dayNum(d.date)}</strong></div>
-        <div class="grow"><div class="t">{label(e)}</div><div class="s">{e.note ?? e.time}</div></div>
+        <div class="grow"><div class="t">{label(e)}</div><div class="s">{e.time}{e.note ? " · " + e.note : ""}</div></div>
         <span class="pill {tone}"><span aria-hidden="true">{glyph}</span>{txt}</span>
       </div>
     {:else}
@@ -66,9 +57,9 @@
   </div>
 
   <div class="lbl"><span>Calendar</span></div>
-  <div class="card row">
-    <div class="grow"><div class="t">Add to your calendar</div><div class="s">One link, Apple or Google Calendar</div></div>
-    <button class="btn sm" onclick={copyLink}>Copy link</button>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="t">Add to your calendar</div><div class="s">Apple or Google Calendar. It stays up to date.</div></div></div>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm" onclick={addToCalendar}>Add to calendar</button><button class="btn g sm" onclick={copyCalendarLink}>Copy link</button></div>
   </div>
 {/if}
 

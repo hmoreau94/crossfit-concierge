@@ -6,3 +6,12 @@ export function sw(): ServiceWorkerContainer | undefined {
     return undefined;
   }
 }
+
+/** Name of the API-answers cache. Keep in step with DATA in public/sw.js. */
+export const DATA_CACHE = "data-v3";
+
+/** Drop every saved API answer: the next person on this phone must not see the last account's data. */
+export async function clearData() {
+  sw()?.controller?.postMessage("CLEAR_DATA");
+  if ("caches" in window) await caches.delete(DATA_CACHE);
+}

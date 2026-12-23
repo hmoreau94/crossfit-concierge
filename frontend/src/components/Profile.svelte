@@ -5,6 +5,8 @@
   import { api } from "../lib/api";
   import type { Admin } from "../lib/types";
   import { app } from "../lib/state.svelte";
+  import { LEVELS } from "../lib/levels";
+  import { addToCalendar, copyCalendarLink, preloadCalendar } from "../lib/calendar";
   let { onclose }: { onclose: () => void } = $props();
   const h = $derived(app.health);
   const tone = $derived(h?.level === "ok" || !h ? "ok" : h.level);
@@ -15,6 +17,7 @@
   let next = $state("");
   let view = $state<"main" | "connect" | "password" | "units">("main");
 
+  $effect(() => { preloadCalendar(); });
   $effect(() => { if (app.me?.is_admin) api.admin().then((a) => (admin = a)).catch(() => {}); });
 
   async function invite(e: Event) {
@@ -70,8 +73,13 @@
     <div class="card">
       <div class="row"><div class="grow"><div class="t">Deciplus</div><div class="s">{app.me?.has_deciplus ? app.me.deciplus_email : "Not connected"}</div></div>
         <button class="btn g sm" onclick={() => (view = "connect")}>{app.me?.has_deciplus ? "Change" : "Connect"}</button></div>
-      <div class="row"><div class="grow t">Default level</div><div class="s">{app.level}</div></div>
+      <div class="row" style="flex-wrap:wrap"><div class="grow"><div class="t">Your level</div><div class="s">Saved on this phone</div></div></div>
+      <div class="chips" role="group" aria-label="Level">
+        {#each LEVELS as l (l)}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
+      </div>
       <button class="row" onclick={() => (view = "units")}><div class="grow"><div class="t">Measurement system</div><div class="s">{app.units === "metric" ? "Metric (kg, m)" : "Imperial (lb, ft)"}</div></div><span class="s" aria-hidden="true">›</span></button>
+      <div class="row"><div class="grow"><div class="t">Calendar</div><div class="s">Your booked classes in Apple or Google Calendar</div></div>
+        <button class="btn sm" onclick={addToCalendar}>Add</button><button class="btn g sm" onclick={copyCalendarLink}>Copy link</button></div>
       <div class="row"><div class="grow"><div class="t">Notifications</div><div class="s">Coming soon</div></div></div>
     </div>
     {#if app.me?.is_admin && admin}

@@ -4,10 +4,10 @@
   import Hint from "../components/Hint.svelte";
   import { untrack } from "svelte";
   import { app } from "../lib/state.svelte";
+  import { LEVELS } from "../lib/levels";
   import { DAY_SHORT, addDays, dayNum, isoToday, mondayOf } from "../lib/format";
   import WodBoard from "../components/WodBoard.svelte";
 
-  const LEVELS = ["Rx", "Intermediate", "Beginner", "Masters 55+", "At-Home"];
 
   let start = $state(mondayOf(isoToday()));
   let day = $state(isoToday());
@@ -27,8 +27,8 @@
 
 <div class="days">
   {#each data?.days ?? [] as d}
-    <button class={["d", day === d.date && "on"]} aria-pressed={day === d.date} aria-label={DAY_SHORT[d.weekday] + " " + dayNum(d.date)} onclick={() => (day = d.date)}>
-      <small>{DAY_SHORT[d.weekday]}</small><strong>{dayNum(d.date)}</strong>
+    <button class={["d", day === d.date && "on"]} aria-pressed={day === d.date} aria-label={DAY_SHORT[d.weekday] + " " + dayNum(d.date) + (d.gym_closed ? ", gym closed" : "")} onclick={() => (day = d.date)}>
+      <small>{DAY_SHORT[d.weekday]}</small><strong>{dayNum(d.date)}</strong>{#if d.gym_closed}<svg class="mk" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>{/if}
     </button>
   {/each}
 </div>
@@ -45,8 +45,11 @@
 
 {#if !data}
   <Skeleton kind="board" n={4} />
-{:else if current?.gym_closed && !current.published}
-  <Empty icon="moon" title="Gym closed" text="No workout that day." />
+{:else if current?.gym_closed}
+  <Empty icon="moon" title="Gym closed" text="No classes that day." />
+  {#if current.published && blocks.length}
+    <details class="posted"><summary>Show the workout the gym posted anyway</summary><WodBoard {blocks} units={app.units} warmup={current.warmup} /></details>
+  {/if}
 {:else if !current?.published}
   <Empty icon="clock" title="Not published yet" text="The gym usually posts it the evening before. Pull down to check again." />
 {:else if !blocks.length}

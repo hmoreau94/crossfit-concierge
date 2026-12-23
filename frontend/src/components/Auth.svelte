@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, ApiError } from "../lib/api";
   import { app } from "../lib/state.svelte";
+  import { clearData } from "../lib/sw";
 
   let { code = null }: { code?: string | null } = $props();
   let email = $state("");
@@ -23,7 +24,7 @@
       const me = code ? await api.accept(code, { name, password, email: invite?.email ? undefined : email }) : await api.login(email, password);
       history.replaceState(null, "", location.pathname);
       app.me = me;
-      if ("caches" in window) await caches.delete("data-v2");  // never show the previous account's cached answers
+      await clearData();  // never show the previous account's cached answers
       await app.loadAll();
     } catch (x) {
       err = x instanceof ApiError ? x : null;

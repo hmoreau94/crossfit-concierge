@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { app } from "../lib/state.svelte";
+  import { LEVELS } from "../lib/levels";
   import { DAY_FULL, DAY_SHORT, dayNum, fmtDay, isoToday, mondayOf, parseDay } from "../lib/format";
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
@@ -57,7 +58,6 @@
   const label = (e: Entry) => e.name ?? e.type;
   const spots = (e: Entry) => (e.capacity && e.booked != null ? e.capacity - e.booked : null);
 
-  const LEVELS = ["Rx", "Intermediate", "Beginner", "Masters 55+", "At-Home"];
   const blocks = $derived<Block[]>(wod?.by_level[app.level] ?? []);
 </script>
 
@@ -98,8 +98,11 @@
   {#each LEVELS as l}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
 </div>
 
-{#if wod?.gym_closed && !wod.published}
-  <Empty icon="moon" title="Gym closed today" text="No workout today. See you at the next class." />
+{#if wod?.gym_closed}
+  <Empty icon="moon" title="Gym closed today" text="No classes today. See you at the next one." />
+  {#if wod.published && blocks.length}
+    <details class="posted"><summary>Show the workout the gym posted anyway</summary><WodBoard {blocks} units={app.units} warmup={wod.warmup} /></details>
+  {/if}
 {:else if wod && !wod.published}
   <Empty icon="clock" title="Workout not published yet" text="The gym usually posts it the evening before. Pull down to check again." />
 {:else if wod && !blocks.length}
