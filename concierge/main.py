@@ -44,11 +44,12 @@ def create_app(services: Services | None = None, run_scheduler: bool = False) ->
 
 def default_services() -> Services:
     from . import db as dbmod
-    from .deciplus_source import make_fetcher, verify_login
+    from .deciplus_source import make_source, verify_login
     from .secretbox import load_box
 
     box = load_box(settings.DATA_DIR)
-    return Services(db=dbmod.connect(settings.DATA_DIR / "concierge.db"), fetch_sessions=make_fetcher(box), box=box,
+    source = make_source(box)
+    return Services(db=dbmod.connect(settings.DATA_DIR / "concierge.db"), fetch_sessions=source.fetch, book_session=source.book, box=box,
                     verify_login=verify_login, has_credentials=lambda u: bool(u["deciplus_email"] and u["deciplus_secret"]))
 
 

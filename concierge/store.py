@@ -126,14 +126,19 @@ def enabled_rules(db: sqlite3.Connection, user_id: int) -> list[Rule]:
 
 # --- bookings log ------------------------------------------------------------
 
+AUTO_REASON = "booked by the app"  # marks a booking the engine made itself (see track_bookings)
+RECENT_S = 180  # a booking the engine just made may not show in a schedule read that started before it
+
+
 def upsert_booking(db: sqlite3.Connection, user_id: int, session_id: int, starts_at: str, name: str,
-                   type_: str, status: str, wait_index: int | None = None, reason: str | None = None) -> None:
+                   type_: str, status: str, wait_index: int | None = None, reason: str | None = None,
+                   at: str | None = None) -> None:
     db.execute(
         "INSERT INTO bookings (user_id, session_id, starts_at, name, type, status, wait_index, reason, updated_at)"
         " VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id, session_id) DO UPDATE SET"
         " starts_at=excluded.starts_at, name=excluded.name, type=excluded.type, status=excluded.status,"
         " wait_index=excluded.wait_index, reason=excluded.reason, updated_at=excluded.updated_at",
-        (user_id, session_id, starts_at, name, type_, status, wait_index, reason, now_iso()))
+        (user_id, session_id, starts_at, name, type_, status, wait_index, reason, at or now_iso()))
     db.commit()
 
 
@@ -145,10 +150,11 @@ def list_bookings(db: sqlite3.Connection, user_id: int, statuses: tuple[str, ...
     return db.execute(q + " ORDER BY starts_at", args).fetchall()
 
 
-def track_bookings(db: sqlite3.Connection, user_id: int, sessions: list) -> None:
+def track_bookings(db: sqlite3.Connection, user_id: int, sessions: list, now: datetime | None = None) -> None:
     """Remember classes the user holds; a held class that is later free again was cancelled by hand.
 
-    Read-only: this only compares two schedule reads. The cancelled ones are never booked again by the engine.
+    Only compares two schedule reads. The cancelled ones are never booked again by the engine. A booking the engine
+    made in the last few minutes is not called cancelled: a read that started before it may land after it.
     """
     held = ("registered", "registered-waiting-list", "waiting-list-registered")
     known = {b["session_id"]: b for b in list_bookings(db, user_id)}
@@ -158,7 +164,22 @@ def track_bookings(db: sqlite3.Connection, user_id: int, sessions: list) -> None
             kind = "booked" if x.status == "registered" else "waitlist"
             upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, kind)
         elif prev is not None and prev["status"] in ("booked", "waitlist"):
+            if now is not None and prev["reason"] == AUTO_REASON and (now - datetime.fromisoformat(prev["updated_at"])).total_seconds() < RECENT_S:
+                continue
             upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, "cancelled", reason="cancelled by the member")
+
+
+FAILED_TTL_S = 3600  # a "Not booked" lasts this long, then the engine tries the class again (pass renewed, quota freed)
+
+
+def failed_bookings(db: sqlite3.Connection, user_id: int, now: datetime | None = None) -> dict[int, str]:
+    """Classes the engine tried and could not book recently, with a sentence for the member."""
+    out = {}
+    for b in list_bookings(db, user_id, ("failed",)):
+        if now is not None and (now - datetime.fromisoformat(b["updated_at"])).total_seconds() >= FAILED_TTL_S:
+            continue
+        out[b["session_id"]] = b["reason"] or "Deciplus said no."
+    return out
 
 
 def cancelled_session_ids(db: sqlite3.Connection, user_id: int) -> frozenset[int]:

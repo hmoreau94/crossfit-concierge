@@ -25,7 +25,7 @@
 
 <form onsubmit={submit}>
   <h2>Connect Deciplus</h2>
-  <p class="s">Use the email and password you use on the gym’s Deciplus site. We check them once, then keep the password encrypted on this server. It’s only used to read your classes{app.health?.dry_run ? " (practice mode: nothing is booked)" : ""}.</p>
+  <p class="s">Use the email and password you use on the gym’s Deciplus site. We check them once, then keep the password encrypted on this server. {app.health?.dry_run ? "It’s only used to read your classes (practice mode: nothing is booked)." : "It’s only used to read your classes and to book the ones you picked."}</p>
   <label>Deciplus email<input type="email" bind:value={email} autocomplete="username" required /></label>
   <label>Deciplus password<input type="password" bind:value={password} autocomplete="current-password" required /></label>
   {#if err}<div class="err" role="alert"><b>{err.title}.</b> {err.message}</div>{/if}

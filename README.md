@@ -2,7 +2,7 @@
 
 Self-hosted app for a small group of friends at one CrossFit gym: weekly auto-booking on Deciplus, and the WOD (BTWB track 817657) on a phone. Runs as a Home Assistant add-on on a Yellow, behind a Cloudflare tunnel, as an installable PWA.
 
-**Status: backend in dry-run.** The engine reads the Deciplus schedule (login + get sessions only) and reports what it *would* book. It never books, cancels or joins a waitlist. `CONCIERGE_DRY_RUN` defaults to `1`, and no booking code exists yet.
+**Status: live booking.** When a class that matches a member's rules opens, the engine books it (or joins the waitlist when it is full) on that member's Deciplus account. It never cancels. With `CONCIERGE_DRY_RUN=1` (the default in code; the add-on option `dry_run` maps to it) it only reports what it *would* do, and QA mode and the tests can never book.
 
 Plan and decisions: [`docs/plan-mobile-app-v2.md`](docs/plan-mobile-app-v2.md). Mobile mock-up: [`docs/mockup/index.html`](docs/mockup/index.html).
 
@@ -37,10 +37,10 @@ Errors always look like `{"error": {"code", "title", "message", "field", "state"
 
 One process, one SQLite file.
 
-- `concierge/deciplus.py`: the only code that talks to Deciplus (login, get sessions; raises `DeciplusAuthError`, `DeciplusRateLimited`, `DeciplusError`).
-- `concierge/sync.py`: read-only schedule sync into a snapshot table; records the engine state and failure count.
+- `concierge/deciplus.py`: the only code that talks to Deciplus (login, get sessions, book, join the waitlist; raises `DeciplusAuthError`, `DeciplusRateLimited`, `DeciplusBookingRefused`, `DeciplusSessionFull`, `DeciplusError`). `deciplus_source.py` keeps one login per member for reads and bookings.
+- `concierge/sync.py`: schedule sync (a read) into a snapshot table; records the engine state and failure count.
 - `concierge/week.py` and `concierge/rules.py`: pure functions that turn rules + sessions into decisions (one class per day, closed days skipped, pause respected). Shared by the API, the calendar and the engine.
-- `concierge/engine.py` and `concierge/scheduler_jobs.py`: dry-run tick and APScheduler jobs (a sync every 10 min plus a one-shot at each future `bookable_at`). The jobs are rebuilt from SQLite at startup.
+- `concierge/engine.py` and `concierge/scheduler_jobs.py`: the booking tick and APScheduler jobs (a sync + booking pass every 10 min plus a one-shot at each future `bookable_at`, so a class is booked within seconds of opening). The jobs are rebuilt from SQLite at startup. Booking rules of the engine: one tick per member at a time; a booking request is never repeated blindly (after a timeout the schedule is re-read first, the booking may have gone through); a refusal that cannot change (no valid pass, quota) is recorded as "Not booked" and not asked again; unclear failures are retried on the next ticks, then given up; classes cancelled by hand are never booked again.
 - `concierge/wod.py`, `concierge/wod_service.py`: BTWB parser and the cached, per-level view.
 - `concierge/db.py` and `concierge/migrations/*.sql`: plain SQL migrations applied at startup and recorded in `schema_migrations`.
 - `concierge/routes_*.py`: thin FastAPI routers. `services.py` holds the wiring so tests can inject a fake clock and fake fetchers.
@@ -61,4 +61,4 @@ npm run build    # writes ../web
 npm run icons    # regenerate placeholder app icons
 ```
 
-Four tabs: Today (next class and today's workout), This week (dry-run decisions, holiday mode, calendar link), My classes (usual timetable, tap a slot to make a rule), WOD (by level; Metric or Imperial is a per-user profile setting). Installable (manifest + service worker); API reads fall back to the last answer when offline and edits are disabled. Account-specific answers (`/api/session`, `/api/admin/*`, `/api/me*`) are never cached, because one phone can hold several accounts. Not built yet: push notifications, cancel button (no cancel endpoint, by design while in dry-run).
+Four tabs: Today (next class and today's workout), This week (booked, planned and not-booked classes, holiday mode, calendar link), My classes (usual timetable, tap a slot to make a rule), WOD (by level; Metric or Imperial is a per-user profile setting). Installable (manifest + service worker); API reads fall back to the last answer when offline and edits are disabled. Account-specific answers (`/api/session`, `/api/admin/*`, `/api/me*`) are never cached, because one phone can hold several accounts. Not built yet: push notifications, cancel button (the app never cancels; do it in Deciplus).

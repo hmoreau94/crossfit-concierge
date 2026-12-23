@@ -1,8 +1,8 @@
 """APScheduler wiring. State is rebuilt from SQLite at startup, so a restart loses nothing.
 
 Jobs:
-  sync  every SYNC_EVERY_MIN minutes: engine tick (read-only sync + dry-run log)
-  open-<session id>  one-shot at each upcoming bookable_at that matches a rule, so a booking would happen on the minute
+  sync  every SYNC_EVERY_MIN minutes: engine tick (sync, then book what the rules ask for; dry-run only logs it)
+  open-<session id>  one-shot at each upcoming bookable_at that matches a rule, so the booking happens on the minute
 """
 import logging
 from datetime import date, timedelta
@@ -31,10 +31,11 @@ def pending_openings(s: Services) -> list:
             rules = store.enabled_rules(s.db, u["id"])
             paused = date.fromisoformat(u["paused_until"]) if u["paused_until"] else None
             cancelled = store.cancelled_session_ids(s.db, u["id"])
+            failed = store.failed_bookings(s.db, u["id"], now)
             for day in sorted({x.start.date() for x in sessions}):
                 if (day - now.date()).days > settings.MAX_DAYS + 7:
                     continue
-                for e in day_entries(day, rules, sessions, paused, now, cancelled):
+                for e in day_entries(day, rules, sessions, paused, now, cancelled, failed):
                     if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and e.session.bookable_at > now:
                         found[(u["id"], e.session.id)] = e.session
         except Exception:
