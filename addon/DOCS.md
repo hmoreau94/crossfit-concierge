@@ -1,14 +1,14 @@
 # Crossfit Concierge
 
-Shows what would be booked each week from your rules, the class timetable and the WOD.
+Books your classes each week from your rules the moment they open, and shows the class timetable and the WOD.
 
-**Practice mode:** the app only reads the schedule. It never books, cancels or joins a waitlist.
+**Practice mode** (`dry_run` on): the app only reads the schedule and shows what it would book. It never books or joins a waitlist. With it off, the app books for real. It never cancels a class: you do that in Deciplus.
 
 ## Options
 
 | Option | What it does |
 |---|---|
-| `dry_run` | Keep on. Live booking is not implemented yet, so turning it off changes nothing. |
+| `dry_run` | On (default): practice mode, nothing is booked. Turn it off in the app's Configuration tab to book and join waitlists for real. |
 | `public_url` | Address people use (the Cloudflare hostname). Used in calendar links. |
 | `timezone` | Gym timezone. |
 

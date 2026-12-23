@@ -3,7 +3,7 @@ export type Rule = { id: number; weekday: number; time: string; type: string; ex
 export type RuleIn = { weekday: number; time: string; type: string; exact_name?: string | null; enabled?: boolean };
 export type Pause = { paused: boolean; until: string | null };
 
-export type EntryStatus = "booked" | "would_book" | "waitlist" | "would_waitlist" | "skipped" | "closed" | "paused";
+export type EntryStatus = "booked" | "would_book" | "waitlist" | "would_waitlist" | "skipped" | "closed" | "paused" | "past" | "failed";
 export type Entry = {
   status: EntryStatus; reason: string | null; note: string | null; time: string; type: string; name: string | null;
   session_id: number | null; capacity: number | null; booked: number | null; opens_at: string | null;

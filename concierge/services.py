@@ -3,6 +3,7 @@
 Tests build Services with a fake `fetch_sessions` and a fixed clock, so nothing touches the network.
 """
 import sqlite3
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable
@@ -29,6 +30,9 @@ class Services:
     box: object | None = None  # secretbox.Box: encrypts the stored Deciplus passwords
     verify_login: Callable[[str, str], None] | None = None  # read-only Deciplus login check; raises Deciplus* errors
     has_credentials: Callable[[sqlite3.Row], bool] = lambda user: True  # users without Deciplus credentials are not synced
+    # (user row, session id, waitlist) -> BookResult; raises Deciplus* errors. None means this build cannot book (tests, QA).
+    book_session: Callable[[sqlite3.Row, int, bool], object] | None = None
+    sleep: Callable[[float], None] = time.sleep  # tests replace it so a retry does not wait
     extras: dict = field(default_factory=dict)
 
     def sessions_from(self, raw: list[dict]) -> list[Session]:

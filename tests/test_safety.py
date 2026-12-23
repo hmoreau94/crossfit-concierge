@@ -1,4 +1,5 @@
-"""Hard limits of this phase: Deciplus is read-only, dry-run is the default, no secrets in the repo."""
+"""Hard limits: the code default is dry-run, the only Deciplus writes are login and the two booking calls (no cancel),
+only the engine books, and there are no secrets in the repo."""
 import re
 import socket
 from pathlib import Path
@@ -14,20 +15,29 @@ def test_dry_run_is_on_by_default():
     assert settings.DRY_RUN is True
 
 
-def test_deciplus_client_only_reads():
-    """Only login (POST /authenticate) and sessions (GET) are used: no booking or cancel endpoint exists."""
+def test_deciplus_client_writes_only_login_and_booking():
+    """POSTs: the login loop and one booking call. The booking actions are addMember and addMemberInQueue; nothing cancels."""
     text = (SRC / "deciplus.py").read_text()
     posts = re.findall(r"\.post\(\s*(\w+)", text)
-    assert posts == ["url"]  # the login loop
+    assert posts == ["url", "url"]  # the login loop, then _post_booking
     assert text.count("/authenticate") == 2
     assert not re.search(r"\.(put|delete|patch)\(", text)
-    urls = re.findall(r"\{BASE\}(/[\w/-]+)", text)
-    assert sorted(set(urls)) == ["/deciplus-members/v1/authenticate", "/members/v1/authenticate", "/members/v1/sessions"]
+    urls = re.findall(r"\{BASE\}(/[\w/{}()-]+)", text)
+    assert sorted(set(urls)) == ["/deciplus-members/v1/authenticate", "/members/v1/authenticate", "/members/v1/booking/{int(session_id)}/{action}",
+                                 "/members/v1/sessions"]
+    assert sorted(set(re.findall(r'_post_booking\(session_id, "(\w+)"\)', text))) == ["addMember", "addMemberInQueue"]
+    assert not re.search(r"cancel|removeMember|delete", text, re.I)
 
 
-def test_no_booking_endpoint_called_anywhere():
+def test_only_the_engine_books():
+    """The booking call is wired in main.py and called from engine.py, nowhere else; and the engine checks DRY_RUN."""
+    callers = [f.name for f in SRC.glob("*.py") if re.search(r"\bbook_session\(", f.read_text())]
+    assert callers == ["engine.py"]
+    engine = (SRC / "engine.py").read_text()
+    assert "not settings.DRY_RUN and s.book_session is not None" in engine
     for f in SRC.glob("*.py"):
-        assert not re.search(r"v1/(bookings|reservations|booking|cancel)", f.read_text()), f.name
+        if f.name not in ("deciplus.py", "deciplus_source.py"):
+            assert not re.search(r"\.(book|join_waitlist)\(", f.read_text()), f.name
 
 
 def test_no_network_in_tests():

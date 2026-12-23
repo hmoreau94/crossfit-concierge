@@ -10,8 +10,8 @@ from .models import Rule, Session
 from .rules import matches
 
 # Day entry statuses shown by the app.
-BOOKED, WOULD_BOOK, WAITLIST, WOULD_WAITLIST, SKIPPED, CLOSED, PAUSED, PAST = (
-    "booked", "would_book", "waitlist", "would_waitlist", "skipped", "closed", "paused", "past")
+BOOKED, WOULD_BOOK, WAITLIST, WOULD_WAITLIST, SKIPPED, CLOSED, PAUSED, PAST, FAILED = (
+    "booked", "would_book", "waitlist", "would_waitlist", "skipped", "closed", "paused", "past", "failed")
 
 
 @dataclass(frozen=True)
@@ -42,19 +42,19 @@ def _gym_has_classes(day: date, sessions: list[Session]) -> bool:
 
 def build_week(rules: list[Rule], sessions: list[Session], paused_until: date | None, today: date,
                days: int | None = None, now: datetime | None = None,
-               cancelled: frozenset[int] = frozenset()) -> list[dict]:
+               cancelled: frozenset[int] = frozenset(), failed: dict[int, str] | None = None) -> list[dict]:
     """One dict per day from today: the entries the engine would produce, one booking per day at most."""
     days = days or settings.MAX_DAYS + 1
     out = []
     for i in range(days):
         day = today + timedelta(days=i)
         out.append({"date": day.isoformat(), "weekday": day.weekday(),
-                    "entries": [e.as_dict() for e in day_entries(day, rules, sessions, paused_until, now, cancelled)]})
+                    "entries": [e.as_dict() for e in day_entries(day, rules, sessions, paused_until, now, cancelled, failed)]})
     return out
 
 
 def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_until: date | None,
-                now: datetime | None, cancelled: frozenset[int] = frozenset()) -> list[Entry]:
+                now: datetime | None, cancelled: frozenset[int] = frozenset(), failed: dict[int, str] | None = None) -> list[Entry]:
     day_rules = sorted((r for r in rules if r.weekday == day.weekday()), key=lambda r: r.time)
     if not day_rules:
         return []
@@ -84,6 +84,10 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_un
             continue
         if s.id in cancelled and s.status not in ("registered", "registered-waiting-list", "waiting-list-registered"):
             out.append(Entry(day, SKIPPED, r, s, reason="cancelled", note="You cancelled this class: not booking it again."))
+            continue
+        if failed and s.id in failed and s.status not in ("registered", "registered-waiting-list", "waiting-list-registered"):
+            # Tried and refused: shown once, never retried, and a later rule that day still gets its turn.
+            out.append(Entry(day, FAILED, r, s, reason="failed", note=failed[s.id]))
             continue
         if s.status == "registered":
             out.append(Entry(day, BOOKED, r, s)); taken = True; continue

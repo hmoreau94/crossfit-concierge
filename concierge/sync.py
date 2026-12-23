@@ -83,7 +83,7 @@ def _sync(s: Services, user, now: datetime) -> str:
         state, note = "retrying", f"Deciplus error: {e}"[:300]  # one hiccup is a retry; 3 in a row is "failed"
     else:
         store.save_snapshot(s.db, uid, now.date().isoformat(), raw)
-        store.track_bookings(s.db, uid, s.sessions_from(raw))
+        store.track_bookings(s.db, uid, s.sessions_from(raw), now)
         store.set_state(s.db, uid, last_sync_ok=now.isoformat(), engine_state="ok", engine_note="", consecutive_failures="0", retry_after=None)
         store.log_run(s.db, True, f"synced {len(raw)} sessions for user {uid}")
         return "ok"

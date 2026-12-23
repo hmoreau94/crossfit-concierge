@@ -4,7 +4,11 @@ import { nav, signIn, tab } from "./helpers";
 // One pass over every screen of the admin account in QA mode (fixed clock: Tue 22 Dec 2026, 09:00).
 // Text comes from tests/fixtures; if the fixture or the wording changes, update it here.
 
-test.beforeEach(async ({ page }) => signIn(page));
+test.beforeEach(async ({ page }) => {
+  // The app asks the WOD for the browser's date: pin it to the QA server's clock or the test only passes on 22 Dec 2026.
+  await page.clock.setFixedTime(new Date("2026-12-22T09:00:00+01:00"));
+  await signIn(page);
+});
 
 const on = /(^|\s)on(\s|$)/;
 
