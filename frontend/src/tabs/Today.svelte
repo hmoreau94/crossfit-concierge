@@ -1,13 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { api } from "../lib/api";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, DAY_SHORT, dayNum, fmtDay, isoToday, parseDay } from "../lib/format";
+  import { DAY_FULL, DAY_SHORT, dayNum, fmtDay, isoToday, mondayOf, parseDay } from "../lib/format";
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
   import Hint from "../components/Hint.svelte";
   import WodBoard from "../components/WodBoard.svelte";
-  import type { Block, Entry, WodDay } from "../lib/types";
+  import type { Block, Entry } from "../lib/types";
 
   const LIVE = ["booked", "would_book", "waitlist", "would_waitlist"];
   const LABEL: Record<string, [string, string]> = {
@@ -18,16 +17,14 @@
   const GRACE = 60 * 60_000; // a class stays "next" while it runs
 
   let now = $state(Date.now());
-  let wod = $state<WodDay | null>(null);
+  /** Today's workout comes from the store shared with the WOD tab, so it is there as soon as this tab opens. */
+  const wod = $derived(app.wodDay(isoToday()));
 
-  const loadWod = () => app.guard(() => api.wod(isoToday(), 1)).then((w) => { if (w) wod = w.days[0] ?? null; });
   onMount(() => {
     const t = setInterval(() => (now = Date.now()), 30_000);
-    loadWod();
+    app.loadWod(mondayOf(isoToday()));
     return () => clearInterval(t);
   });
-  let seenTick = app.refreshTick;
-  $effect(() => { if (app.refreshTick !== seenTick) { seenTick = app.refreshTick; loadWod(); } });
 
   const startOf = (date: string, time: string) => {
     const d = parseDay(date);

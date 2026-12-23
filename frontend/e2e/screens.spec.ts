@@ -1,5 +1,15 @@
-import { expect, test } from "@playwright/test";
-import { nav, signIn, tab } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { ADMIN, nav, signIn, tab } from "./helpers";
+
+/** The pull-down gesture on the main area. */
+const pull = (page: Page) =>
+  page.locator("main").evaluate(async (el) => {
+    const touch = (type: string, y: number) =>
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: el, clientX: 150, clientY: y })] }));
+    touch("touchstart", 100);
+    touch("touchmove", 400);
+    touch("touchend", 400);
+  });
 
 // One pass over every screen of the admin account in QA mode (fixed clock: Tue 22 Dec 2026, 09:00).
 // Text comes from tests/fixtures; if the fixture or the wording changes, update it here.
@@ -107,4 +117,113 @@ test("pull to refresh asks the server again", async ({ page }) => {
     touch("touchend", 400);
   });
   await refetch;
+});
+
+test("WOD is kept between tab visits and pull to refresh asks about unpublished days again", async ({ page }) => {
+  const wodCalls: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/api/wod")) wodCalls.push(r.url()); });
+  await tab(page, "WOD");
+  await expect(page.getByRole("button", { name: "WED 23" })).toBeVisible();
+  const before = wodCalls.length; // sign-in already loaded the week in the background
+  await tab(page, "This week");
+  await tab(page, "WOD");
+  await expect(page.getByRole("button", { name: "WED 23" })).toBeVisible(); // there at once, no skeleton
+  await tab(page, "Today");
+  await tab(page, "WOD");
+  expect(wodCalls.length).toBe(before); // the copy in memory is recent: nothing asked again
+  expect(wodCalls.some((u) => u.includes("recheck"))).toBe(false); // only a pull asks about unpublished days again
+
+  const recheck = page.waitForRequest((r) => r.url().includes("/api/wod") && r.url().includes("recheck=true"));
+  await page.locator("main").evaluate(async (el) => {
+    const touch = (type: string, y: number) =>
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [new Touch({ identifier: 1, target: el, clientX: 150, clientY: y })] }));
+    touch("touchstart", 100);
+    touch("touchmove", 400);
+    touch("touchend", 400);
+  });
+  await recheck;
+});
+
+test("a week that failed to load is tried again by pull to refresh", async ({ page }) => {
+  await tab(page, "WOD");
+  let down = true;
+  await page.route("**/api/wod?*", (route) => (down ? route.abort() : route.continue()));
+  await page.getByRole("button", { name: "Next week" }).tap();
+  await expect(page.getByText("Week of 28")).toBeVisible();
+  await expect(page.getByText("You’re offline").first()).toBeVisible(); // the load failed: nothing to show for that week
+  await expect(page.getByText("Loading", { exact: true })).toBeVisible();
+  down = false;
+  const retry = page.waitForRequest((r) => r.url().includes("start=2026-12-28") && r.url().includes("recheck=true"));
+  await pull(page);
+  await retry;
+  await expect(page.getByText(/not published/i).first()).toBeVisible();
+});
+
+test("a slow answer does not overwrite a newer one for the same week", async ({ page }) => {
+  await tab(page, "WOD");
+  // The first request for the previous week is held; the answer it gets when released is another week's workouts.
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let held = false;
+  await page.route("**/api/wod?*", async (route) => {
+    const url = route.request().url();
+    if (url.includes("start=2026-12-14") && !url.includes("recheck") && !held) {
+      held = true;
+      await gate;
+      const other = await route.fetch({ url: url.replace("start=2026-12-14", "start=2026-12-21") });
+      await route.fulfill({ response: other });
+    } else await route.continue();
+  });
+  await page.getByRole("button", { name: "Previous week" }).tap();
+  await expect(page.getByText("Week of 14")).toBeVisible();
+  const newer = page.waitForResponse((r) => r.url().includes("start=2026-12-14") && r.url().includes("recheck=true"));
+  await pull(page);
+  await newer;
+  await expect(page.getByRole("button", { name: "MON 14" })).toBeVisible();
+  const late = page.waitForResponse((r) => r.url().includes("start=2026-12-14") && !r.url().includes("recheck"));
+  release();
+  await late;
+  await page.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); // let the page handle it
+  await expect(page.getByRole("button", { name: "MON 14" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "MON 21" })).toHaveCount(0);
+});
+
+test("a good answer arriving late is kept when the newer request failed", async ({ page }) => {
+  await tab(page, "WOD");
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let held = false;
+  await page.route("**/api/wod?*", async (route) => {
+    const url = route.request().url();
+    if (!url.includes("start=2026-12-14")) return route.continue();
+    if (url.includes("recheck")) return route.abort();  // the newer request fails
+    if (!held) { held = true; await gate; }
+    await route.continue();  // the first request answers well, but late
+  });
+  await page.getByRole("button", { name: "Previous week" }).tap();
+  await expect(page.getByText("Week of 14")).toBeVisible();
+  const failed = page.waitForEvent("requestfailed", (r) => r.url().includes("recheck=true"));
+  await pull(page);
+  await failed;
+  await expect(page.getByRole("button", { name: "MON 14" })).toHaveCount(0);
+  release();
+  await expect(page.getByRole("button", { name: "MON 14" })).toBeVisible();
+});
+
+test("signing out forgets the workouts: the next person starts from the placeholder", async ({ page }) => {
+  await tab(page, "WOD");
+  await expect(page.getByRole("button", { name: "WED 23" })).toBeVisible();
+  await page.getByRole("button", { name: "Profile and status" }).tap();
+  await page.locator(".sheet").getByRole("button", { name: "Sign out" }).tap();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.route("**/api/wod?*", () => {}); // never answered: whatever shows now comes from memory
+  await page.getByLabel("Email").fill(ADMIN.email);
+  await page.getByLabel("Password").fill(ADMIN.password);
+  await page.locator("form").getByRole("button", { name: "Sign in" }).tap();
+  await expect(page.getByRole("button", { name: "Profile and status" })).toBeVisible();
+  const gotIt = page.getByRole("button", { name: "Got it" });
+  if (await gotIt.isVisible().catch(() => false)) await gotIt.tap();
+  await tab(page, "WOD");
+  await expect(page.getByRole("button", { name: "WED 23" })).toHaveCount(0);
+  await expect(page.getByText("Loading")).toBeVisible();
 });

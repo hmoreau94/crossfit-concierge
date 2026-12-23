@@ -1,8 +1,9 @@
 import json
+from datetime import timedelta
 
 import requests
 
-from concierge import store
+from concierge import store, wod_service
 from conftest import FIX
 
 DAYS = json.loads((FIX / "btwb_main_week.json").read_text())
@@ -86,3 +87,80 @@ def test_manual_warmup(client, services):
     client.put("/api/wod/2026-12-23/warmup", json={"text": ""})
     assert client.get("/api/wod/2026-12-23").json()["warmup"] is None
     assert client.put("/api/wod/2026-12-23/warmup", json={"text": "x" * 3000}).status_code == 422
+
+
+def test_not_published_is_remembered_briefly_and_recheck_bypasses(client, services, clock):
+    calls = []
+    def empty(day):
+        calls.append(day)
+        return []
+    services.fetch_wod = empty
+    assert client.get("/api/wod/2026-12-24").json()["published"] is False
+    assert client.get("/api/wod/2026-12-24").json()["published"] is False
+    assert calls == ["2026-12-24"]  # second visit did not ask BTWB
+    clock.value = clock.value + timedelta(seconds=wod_service.RECHECK_MIN_SECONDS + 1)
+    client.get("/api/wod?start=2026-12-24&days=1&recheck=true")
+    assert calls == ["2026-12-24"] * 2  # pull to refresh asks again
+    clock.value = clock.value + timedelta(minutes=20)
+    client.get("/api/wod/2026-12-24")
+    assert calls == ["2026-12-24"] * 3  # the memory expired
+
+
+def test_published_after_not_published_shows_up_once_memory_expires(client, services, clock):
+    services.fetch_wod = lambda day: []
+    assert client.get("/api/wod/2026-12-23").json()["published"] is False
+    wire(services)
+    assert client.get("/api/wod/2026-12-23").json()["published"] is False
+    clock.value = clock.value + timedelta(minutes=16)
+    assert client.get("/api/wod/2026-12-23").json()["published"] is True
+
+
+def test_recheck_is_throttled_and_only_for_today_and_later(client, services, clock):
+    calls = []
+    def empty(day):
+        calls.append(day)
+        return []
+    services.fetch_wod = empty
+    client.get("/api/wod?start=2026-12-23&days=2")  # today and tomorrow: both remembered as not published
+    assert calls == ["2026-12-23", "2026-12-24"]
+    client.get("/api/wod?start=2026-12-23&days=2&recheck=true")
+    assert len(calls) == 2  # pulled again straight away: nothing new asked
+    clock.value = clock.value + timedelta(seconds=wod_service.RECHECK_MIN_SECONDS + 1)
+    client.get("/api/wod?start=2026-12-23&days=2&recheck=true")
+    assert len(calls) == 4  # a pull after the minimum interval asks again
+
+
+def test_recheck_does_not_reask_about_past_days(client, services, clock):
+    calls = []
+    def empty(day):
+        calls.append(day)
+        return []
+    services.fetch_wod = empty
+    client.get("/api/wod/2026-12-21")  # yesterday, not published: remembered
+    clock.value = clock.value + timedelta(seconds=wod_service.RECHECK_MIN_SECONDS + 1)
+    client.get("/api/wod?start=2026-12-21&days=1&recheck=true")
+    assert calls == ["2026-12-21"]  # a past day is never worth a forced check
+
+
+def test_expired_not_published_rows_are_dropped_so_the_table_does_not_grow(client, services, clock):
+    services.fetch_wod = lambda day: []
+    for d in ("2026-12-24", "2030-01-01", "2001-01-01"):
+        client.get("/api/wod/" + d)
+    assert len(store.empty_wod_cache(services.db)) == 3  # all remembered for now, wherever they are
+    clock.value = clock.value + timedelta(minutes=20)
+    client.get("/api/wod/2026-12-30")  # the next "not published" answer cleans up the expired ones
+    assert [d for d, _ in store.empty_wod_cache(services.db)] == ["2026-12-30"]
+
+
+def test_expired_not_published_and_btwb_down_is_flagged_stale_and_kept(client, services, clock):
+    services.fetch_wod = lambda day: []
+    client.get("/api/wod/2026-12-24")
+    clock.value = clock.value + timedelta(minutes=20)  # the memory has expired
+    def down(day):
+        raise requests.ConnectionError("x")
+    services.fetch_wod = down
+    d = client.get("/api/wod/2026-12-24").json()
+    assert d["published"] is False and d["stale"] is True
+    assert store.get_wod_cache(services.db, "2026-12-24") is not None  # the row is not lost
+    wire(services)  # BTWB is back and the day is published now
+    assert client.get("/api/wod/2026-12-24").json()["published"] is True

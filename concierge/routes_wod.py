@@ -12,10 +12,11 @@ router = APIRouter(prefix="/api")
 
 
 @router.get("/wod")
-def wod_week(start: date | None = None, days: int = Query(7), s=Depends(svc), user=Depends(current_user)):
+def wod_week(start: date | None = None, days: int = Query(7), recheck: bool = False, s=Depends(svc), user=Depends(current_user)):
+    """`recheck`: ask BTWB again about days it recently said were not published (pull to refresh)."""
     if not 1 <= days <= 14:
         raise ApiError(422, "invalid", "Check your entry", "Ask for between 1 and 14 days.", "days")
-    return wod_service.week_view(s, start or s.now().date(), days)
+    return wod_service.week_view(s, start or s.now().date(), days, recheck)
 
 
 @router.get("/wod/{day}")

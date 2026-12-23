@@ -245,6 +245,16 @@ def get_wod_cache(db: sqlite3.Connection, day: str) -> tuple[list[dict], str] | 
     return (json.loads(row["json"]), row["fetched_at"]) if row else None
 
 
+def empty_wod_cache(db: sqlite3.Connection) -> list[tuple[str, str]]:
+    """(day, fetched_at) of the rows that remember "not published yet"."""
+    return [(r["day"], r["fetched_at"]) for r in db.execute("SELECT day, fetched_at FROM wod_cache WHERE json = '[]'")]
+
+
+def delete_wod_cache(db: sqlite3.Connection, day: str) -> None:
+    db.execute("DELETE FROM wod_cache WHERE day = ?", (day,))
+    db.commit()
+
+
 def put_wod_cache(db: sqlite3.Connection, day: str, entries: list[dict], fetched_at: str | None = None) -> None:
     db.execute("INSERT INTO wod_cache VALUES (?,?,?) ON CONFLICT(day) DO UPDATE SET json=excluded.json, fetched_at=excluded.fetched_at",
                (day, json.dumps(entries), fetched_at or now_iso()))

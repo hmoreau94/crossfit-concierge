@@ -36,7 +36,7 @@ export const api = {
   setAway: (body: AwayIn) => call<AwayResult>("PUT", "/api/pause", body),
   week: () => call<Week>("GET", "/api/week"),
   timetable: () => call<Timetable>("GET", "/api/timetable"),
-  wod: (start: string, days = 7) => call<WodWeek>("GET", `/api/wod?start=${start}&days=${days}`),
+  wod: (start: string, days = 7, recheck = false) => call<WodWeek>("GET", `/api/wod?start=${start}&days=${days}${recheck ? "&recheck=true" : ""}`),
   health: () => call<Health>("GET", "/api/health"),
   session: () => call<Me | { authenticated: false }>("GET", "/api/session"),
   login: (email: string, password: string) => call<Me>("POST", "/api/login", { email, password }),
