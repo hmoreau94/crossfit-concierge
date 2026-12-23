@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Better: the add-on Log tab now shows what the app does when booking opens: each class it books, puts on the waitlist, or cannot book (with the reason), and whether the app is in practice mode or live.
+
 ## 0.4.0
 
 - New: the app can now really book your classes and join the waitlist when a class is full, at the minute booking opens. It stays in practice mode (nothing is booked) until you turn off Practice mode in the add-on Configuration tab.
