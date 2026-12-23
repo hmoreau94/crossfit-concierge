@@ -122,7 +122,7 @@ class Store {
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.offline) this.offline = true;
-        if (e.status === 401 && this.me) { this.me = null; return undefined; }  // session ended: back to sign-in
+        if (e.status === 401 && this.me) { this.me = null; this.resetUi(); return undefined; }  // session ended: back to sign-in
         this.toast(e.title + ". " + e.message);
       }
       return undefined;
@@ -142,6 +142,9 @@ class Store {
   }
 
   /** Forget everything that belongs to the last user (a phone can be shared). */
+  /** Screen state belongs to the session: the next person starts on Today with nothing open. */
+  resetUi() { this.tab = "today"; this.scheduleView = "up"; this.awayOpen = false; this.openPicker = false; }
+
   async signOut() {
     try {
       await this.guard(api.logout);
@@ -150,6 +153,7 @@ class Store {
       this.rules = []; this.week = null; this.health = null; this.timetable = null; this.wodWeeks = {};
       this.wodFloor = this.wodCount; this.wodApplied.clear(); this.wodBusy.clear(); this.wodShown = null;  // answers still on their way are dropped
       this.pause = { state: "none", from: null, to: null };
+      this.resetUi();
       await clearData();
     }
   }

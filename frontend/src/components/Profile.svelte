@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import Sheet from "./Sheet.svelte";
   import Connect from "./Connect.svelte";
   import WorkoutControls from "./WorkoutControls.svelte";
@@ -17,6 +18,10 @@
   let current = $state("");
   let next = $state("");
   let view = $state<"main" | "connect" | "password" | "members" | "calendar">("main");
+  let heading: HTMLElement | undefined = $state();
+  let first = true;
+  // Each sub-view replaces the button that opened it: put focus on its heading so it isn't lost behind the sheet.
+  $effect(() => { view; if (first) { first = false; return; } tick().then(() => heading?.focus()); });
 
   $effect(() => { preloadCalendar(); });
   $effect(() => { if (app.me?.is_admin) api.admin().then((a) => (admin = a)).catch(() => {}); });
@@ -55,14 +60,14 @@
     <Connect onclose={() => (view = "main")} />
     <button class="btn g" onclick={() => (view = "main")}>Back</button>
   {:else if view === "calendar"}
-    <h2>Add to calendar</h2>
+    <h2 tabindex="-1" bind:this={heading}>Add to calendar</h2>
     <p class="s">Your booked classes show up in Apple or Google Calendar and stay up to date.</p>
     <button class="btn" onclick={addToCalendar}>Add to calendar</button>
     <button class="btn g" onclick={copyCalendarLink}>Copy link</button>
     <p class="s" style="margin-top:12px">On Android or Google Calendar, copy the link, then choose “From URL” when adding a calendar.</p>
     <button class="btn g" onclick={() => (view = "main")}>Back</button>
   {:else if view === "members"}
-    <h2>Members and invites</h2>
+    <h2 tabindex="-1" bind:this={heading}>Members and invites</h2>
     {#if admin}
       <div class="card">
         {#each admin.users as u}
@@ -79,14 +84,14 @@
     <button class="btn g" onclick={() => (view = "main")}>Back</button>
   {:else if view === "password"}
     <form onsubmit={pw}>
-      <h2>Change password</h2>
+      <h2 tabindex="-1" bind:this={heading}>Change password</h2>
       <label>Current password<input type="password" bind:value={current} autocomplete="current-password" required /></label>
       <label>New password (10+ characters)<input type="password" bind:value={next} autocomplete="new-password" minlength="10" required /></label>
       <button class="btn">Change password</button>
     </form>
     <button class="btn g" onclick={() => (view = "main")}>Back</button>
   {:else}
-    <div class="sheet-h"><div><h2>{app.me?.name}</h2><div class="s">{app.me?.email}</div></div><button class="done" onclick={onclose}>Done</button></div>
+    <div class="sheet-h"><div><h2 tabindex="-1" bind:this={heading}>{app.me?.name}</h2><div class="s">{app.me?.email}</div></div><button class="done" onclick={onclose}>Done</button></div>
 
     <div class="lbl sec"><span>Status</span></div>
     <div class="banner {tone}" style="margin:0 0 8px">
@@ -102,7 +107,7 @@
     </details>
 
     <div class="lbl sec"><span>Workouts</span></div>
-    <div class="card"><WorkoutControls title="Level and units" /><p class="s" style="margin:0 4px">{LEVEL_HELP[app.level]} Saved on this phone.</p></div>
+    <div class="card"><WorkoutControls title="Level and units" /><p class="s" style="margin:0 4px">{LEVEL_HELP[app.level] ?? ""} Saved on this phone.</p></div>
 
     <div class="lbl sec"><span>Booking</span></div>
     <div class="card tight">

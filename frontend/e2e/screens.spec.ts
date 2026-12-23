@@ -56,6 +56,8 @@ test("Schedule: Upcoming shows the days ahead, away dates sit here", async ({ pa
   await expect(page.getByText("Your weekly classes (3)")).toBeVisible();
   await page.getByRole("tab", { name: "Every week" }).press("ArrowLeft"); // arrow keys move between the two views
   await expect(page.getByRole("tab", { name: "Upcoming" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Upcoming" })).toBeFocused(); // focus follows the arrow
+  await expect(page.getByRole("tabpanel")).toBeVisible();
 });
 
 test("Every week: add a weekly class from the picker, then remove it", async ({ page }) => {
@@ -85,11 +87,13 @@ test("Every week: add a weekly class from the picker, then remove it", async ({ 
   await slot.tap();
   await page.getByRole("button", { name: "Add to my weekly classes" }).tap();
   await expect(slot).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^Tuesday, 1 weekly class$/ })).toBeVisible(); // the day strip counts it
   await slot.tap();
   await page.getByRole("button", { name: "Remove weekly class" }).tap();
   await expect(slot).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("button", { name: /Every week/ }).first().tap();
+  await page.keyboard.press("Escape"); // leaves the picker, focus goes back to the button that opened it
   await expect(page.getByText("Your weekly classes (3)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a weekly class" })).toBeFocused();
 });
 
 test("WOD: days, week arrows and level", async ({ page }) => {

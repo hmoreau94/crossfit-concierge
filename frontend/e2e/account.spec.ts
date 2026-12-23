@@ -15,6 +15,7 @@ test("admin sees the members list in Profile, and can sign out", async ({ page }
   await page.getByRole("button", { name: "Profile and status" }).tap();
   const sheet = page.locator(".sheet");
   await sheet.getByRole("button", { name: /Members and invites/ }).tap();
+  await expect(sheet.getByRole("heading", { name: "Members and invites" })).toBeFocused(); // focus moves to the new view
   await expect(sheet.getByText("qa-member@example.test")).toBeVisible();
   await expect(sheet.getByText("qa-invited@example.test")).toBeVisible();
   await sheet.getByRole("button", { name: "Back" }).tap();

@@ -12,9 +12,10 @@
 
   function edit(r: Rule) {
     if (app.offline) return app.toast("You’re offline. Changes are disabled.");
-    const cls = app.timetable?.days[String(r.weekday)]?.find((s) => s.time === r.time)?.classes.find((c) => c.type === r.type);
-    if (cls) open = { weekday: r.weekday, time: r.time, cls, rule: r };
-    else app.toast("The gym no longer runs this class at this time.");
+    // If the gym dropped the slot, the sheet still opens so the weekly class can be removed.
+    const cls = app.timetable?.days[String(r.weekday)]?.find((s) => s.time === r.time)?.classes.find((c) => c.type === r.type)
+      ?? { type: r.type, names: [r.exact_name ?? r.type], hidden_by_default: false };
+    open = { weekday: r.weekday, time: r.time, cls: cls as TimetableClass, rule: r };
   }
 </script>
 
@@ -32,6 +33,6 @@
 {:else}
   <Empty icon="calendar" title="No weekly classes yet" text="Pick a class below. The app then books it every week." />
 {/if}
-<button class="btn" disabled={app.offline} onclick={onadd}>Add a weekly class</button>
+<button class="btn" data-add-weekly disabled={app.offline} onclick={onadd}>Add a weekly class</button>
 
 {#if open}<RuleSheet {...open} onclose={() => (open = null)} />{/if}

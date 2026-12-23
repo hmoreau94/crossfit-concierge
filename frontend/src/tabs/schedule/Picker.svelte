@@ -40,6 +40,7 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => { if (e.key === "Escape" && !open && !document.querySelector(".sheet")) onback(); }} />
 <button class="back" onclick={onback}><span aria-hidden="true">‹</span> Every week</button>
 <h2 class="dayh" tabindex="-1" bind:this={title} style="margin-top:2px">Add a weekly class</h2>
 <p class="s" style="margin:0 6px 8px">Pick a day, then tap a class. The app books it every week.</p>

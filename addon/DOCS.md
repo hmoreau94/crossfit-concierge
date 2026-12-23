@@ -1,8 +1,8 @@
 # Crossfit Concierge
 
-Books your classes each week from your rules the moment they open, and shows the class timetable and the WOD.
+Books your classes each week from your weekly classes the moment they open, and shows the class timetable and the WOD.
 
-The app books for real: when a class that matches your rules opens, it books it, or joins the waitlist when it is full. The only time it cancels a class is when you ask it to, for your away dates.
+The app books for real: when a class that matches your weekly classes opens, it books it, or joins the waitlist when it is full. The only time it cancels a class is when you ask it to, for your away dates.
 
 ## Options
 
