@@ -259,3 +259,6 @@ h2[tabindex="-1"]:focus{outline:none}
 .legend{list-style:none;margin:0 0 8px;padding:0;font-size:14px;color:var(--mut)}.legend li{padding:4px 0}
 .banner .act{min-height:44px}
 .row.btnrow{width:100%;border:0;background:none;text-align:left;padding:0;cursor:pointer}
+
+/* Upcoming rows: at very large text the status pill drops under the class instead of covering it */
+.row.up{flex-wrap:wrap}.row.up .grow{min-width:8em;flex:1 1 8em}.row.up .pill{margin-left:auto}
