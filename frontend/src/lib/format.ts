@@ -38,3 +38,16 @@ export function addDays(iso: string, n: number): string {
 
 /** lb text for the lb toggle, kg text (already converted by the backend) otherwise. */
 export const ruleText = (r: { type: string; exact_name: string | null }) => (r.exact_name ? `only “${r.exact_name}”` : `any ${r.type}`);
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Sat 2 Jan", with the year ("Sat 2 Jan 2027") when asked. */
+export function fmtDay(iso: string, year = false): string {
+  const d = parseDay(iso);
+  return `${DAY_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS[d.getMonth()]}${year ? " " + d.getFullYear() : ""}`;
+}
+
+/** Days from first to last, both included (same day = 1). */
+export function daysIncluded(first: string, last: string): number {
+  return Math.round((parseDay(last).getTime() - parseDay(first).getTime()) / 86400000) + 1;
+}

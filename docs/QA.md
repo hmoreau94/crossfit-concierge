@@ -38,7 +38,7 @@ Any Deciplus email and password "works" when connecting (verification is faked).
 
 Drive it with the browser tool at an iPhone viewport (390x844), screenshots to `.n8n-werk/qa/`.
 
-1. Sign in as admin: This week shows decisions per rule; pause until a date and resume; copy the calendar link.
+1. Sign in as admin: This week shows decisions per rule; set away dates (first day today, last day required; with a booked class inside, the popup offers to keep or cancel it) and remove them; copy the calendar link.
 2. My classes: tap a slot, create, edit and delete a rule; try an invalid time.
 3. WOD: levels, kg/lb, a day with no WOD (after 27 Dec), a closed day (24-25 Dec).
 4. Profile: add a warm-up (admin), invite someone, change password.

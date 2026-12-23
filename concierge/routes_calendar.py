@@ -3,7 +3,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Response
 
-from . import ics, settings, store
+from . import away, ics, settings, store
 from .errors import ApiError
 from .routes_rules import current_user, svc
 from .services import Services
@@ -26,8 +26,8 @@ def events_for(s: Services, user) -> list[dict]:
     if raw:
         sessions = s.sessions_from(raw)
         by_id = {x.id: x for x in sessions}
-        paused = date.fromisoformat(user["paused_until"]) if user["paused_until"] else None
-        for day in build_week(store.enabled_rules(s.db, user["id"]), sessions, paused, s.now().date(), days=settings.MAX_DAYS + 1, now=s.now(),
+        period = away.current_away(user, s.now().date())
+        for day in build_week(store.enabled_rules(s.db, user["id"]), sessions, period, s.now().date(), days=settings.MAX_DAYS + 1, now=s.now(),
                               cancelled=store.cancelled_session_ids(s.db, user["id"]),
                               failed=store.failed_bookings(s.db, user["id"], s.now())):
             for e in day["entries"]:

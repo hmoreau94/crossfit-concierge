@@ -34,12 +34,16 @@ def test_outside_window_and_not_yet_bookable_are_ignored(services, clock):
     assert "2026-12-29" not in [a["starts_at"][:10] for a in engine.tick(services)]
 
 
-def test_pause_blocks_actions_before_return_date(services, clock):
+def test_away_blocks_both_end_days_then_booking_resumes(services, clock):
     u = seed(services)
-    clock.value = datetime(2026, 12, 25, 9, 0, tzinfo=PARIS)
-    store.set_pause(services.db, u["id"], "2026-12-30")
+    clock.value = datetime(2026, 12, 25, 9, 0, tzinfo=PARIS)  # the rule's class is Tue 29 Dec
+    store.set_away(services.db, u["id"], "2026-12-25", "2026-12-29")  # last day included: Tue 29 is away
     assert engine.tick(services) == []
-    store.set_pause(services.db, u["id"], "2026-12-29")
+    store.set_away(services.db, u["id"], "2026-12-29", "2026-12-29")  # first day included too
+    assert engine.tick(services) == []
+    store.set_away(services.db, u["id"], "2026-12-25", "2026-12-28")  # back on the 29th
+    assert len(engine.tick(services)) == 1
+    store.set_away(services.db, u["id"], None, None)
     assert len(engine.tick(services)) == 1
 
 

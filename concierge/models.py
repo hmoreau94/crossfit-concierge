@@ -5,6 +5,8 @@ from datetime import datetime
 # Deciplus activity ids seen at the gym -> label shown in the app.
 ACTIVITY_TYPES = {1: "CrossFit", 19: "Hyrox", 4: "Spé", 2: "Open Gym", 3: "Intro"}
 HIDDEN_BY_DEFAULT = {"Open Gym", "Intro"}
+# Session statuses meaning the member holds a place (booked, or on the waitlist).
+HELD_STATUSES = frozenset({"registered", "registered-waiting-list", "waiting-list-registered"})
 
 
 @dataclass(frozen=True)

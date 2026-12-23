@@ -40,6 +40,18 @@ def test_only_the_engine_books():
             assert not re.search(r"\.(book|join_waitlist)\(", f.read_text()), f.name
 
 
+def test_cancel_is_one_delete_used_only_for_away_dates():
+    """Cancelling a booking exists in one file, as a single DELETE, and only the away-dates route calls it."""
+    text = (SRC / "deciplus_cancel.py").read_text()
+    assert re.findall(r"\.(post|put|patch|delete)\(", text) == ["delete"]
+    assert re.findall(r"/members/v1/booking/\{int\(session_id\)\}/(\w+)", text) == ["cancelMember"]
+    callers = sorted(f.name for f in SRC.glob("*.py") if ".cancel_session(" in f.read_text())
+    assert callers == ["routes_away.py"]
+    users = sorted(f.name for f in SRC.glob("*.py") if re.search(r"\b(cancel_booking|make_canceller)\b", f.read_text()))
+    assert users == ["deciplus_cancel.py", "main.py"]
+    assert "not settings.DRY_RUN" in (SRC / "routes_away.py").read_text()  # no real cancel in dry-run
+
+
 def test_no_network_in_tests():
     with pytest.raises(Exception):
         socket.create_connection(("example.com", 80), timeout=1)
@@ -56,7 +68,7 @@ def test_stored_credentials_are_encrypted_and_never_logged_or_returned():
     for f in SRC.glob("*.py"):
         if ".decrypt(" in f.read_text():
             users.append(f.name)
-    assert users == ["deciplus_source.py"] or users == ["secretbox.py", "deciplus_source.py"] or sorted(users) == ["deciplus_source.py", "secretbox.py"]
+    assert set(users) <= {"deciplus_source.py", "deciplus_cancel.py", "secretbox.py"} and "deciplus_source.py" in users
     assert "deciplus_secret" not in (SRC / "routes_auth.py").read_text().split("def me_out")[1].split("@router")[0]
 
 

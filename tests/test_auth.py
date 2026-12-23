@@ -93,8 +93,8 @@ def test_users_cannot_see_each_others_rules_or_calendar(services, client):
     mine = client.get("/api/rules").json()[0]["id"]
     assert friend.patch(f"/api/rules/{mine}", json={"enabled": False}).status_code == 404
     assert friend.delete(f"/api/rules/{mine}").status_code == 404
-    friend.put("/api/pause", json={"until": "2027-01-05"})
-    assert client.get("/api/pause").json()["paused"] is False
+    friend.put("/api/pause", json={"from": "2026-12-28", "to": "2027-01-05"})
+    assert client.get("/api/pause").json()["state"] == "none"
     assert friend.get("/api/calendar").json()["url"] != client.get("/api/calendar").json()["url"]
 
 

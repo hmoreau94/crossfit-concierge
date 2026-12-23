@@ -1,12 +1,9 @@
 <script lang="ts">
   import { app } from "../lib/state.svelte";
-  import { parseDay, DAY_SHORT } from "../lib/format";
+  import { addDays, fmtDay, isoToday } from "../lib/format";
 
-  const backTxt = $derived.by(() => {
-    if (!app.pause.until) return "";
-    const d = parseDay(app.pause.until);
-    return `${DAY_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()}`;
-  });
+  const p = $derived(app.pause);
+  const lastDay = $derived(p.to === isoToday());
 </script>
 
 {#snippet warnIcon()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>{/snippet}
@@ -28,6 +25,8 @@
 {#if app.health?.dry_run}
   <div class="banner info" role="status">{@render infoIcon()}<div><b>Practice mode</b>Nothing is booked for real yet. This shows what would happen.</div></div>
 {/if}
-{#if app.pause.paused}
-  <div class="banner warn" role="status">{@render warnIcon()}<div><b>Auto-booking paused</b>Back on {backTxt}. Nothing will be booked until then.</div></div>
+{#if p.state === "active" && p.to}
+  <div class="banner warn" role="status">{@render warnIcon()}<div><b>You’re away until {fmtDay(p.to)}</b>{lastDay ? "Today is your last day away. Booking starts again tomorrow." : `Nothing is booked until then. Booking starts again ${fmtDay(addDays(p.to, 1))}.`}</div></div>
+{:else if p.state === "upcoming" && p.from && p.to}
+  <div class="banner info" role="status">{@render infoIcon()}<div><b>Away from {fmtDay(p.from)}</b>No classes booked from {fmtDay(p.from)} to {fmtDay(p.to)}, both days included.</div></div>
 {/if}

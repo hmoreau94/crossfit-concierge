@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import (auth, errors, routes_auth, routes_calendar, routes_health, routes_rules, routes_timetable, routes_wod, routes_week,
+from . import (auth, errors, routes_auth, routes_away, routes_calendar, routes_health, routes_rules, routes_timetable, routes_wod, routes_week,
                settings)
 from .services import Services
 
@@ -23,7 +23,7 @@ def configure_logging() -> None:
     lg.propagate = False
 
 
-ROUTERS = [routes_auth.router, routes_rules.router, routes_week.router, routes_wod.router, routes_timetable.router,
+ROUTERS = [routes_auth.router, routes_rules.router, routes_away.router, routes_week.router, routes_wod.router, routes_timetable.router,
            routes_calendar.router, routes_health.router]
 
 
@@ -56,12 +56,13 @@ def create_app(services: Services | None = None, run_scheduler: bool = False) ->
 
 def default_services() -> Services:
     from . import db as dbmod
+    from .deciplus_cancel import make_canceller
     from .deciplus_source import make_source, verify_login
     from .secretbox import load_box
 
     box = load_box(settings.DATA_DIR)
     source = make_source(box)
-    return Services(db=dbmod.connect(settings.DATA_DIR / "concierge.db"), fetch_sessions=source.fetch, book_session=source.book, box=box,
+    return Services(db=dbmod.connect(settings.DATA_DIR / "concierge.db"), fetch_sessions=source.fetch, book_session=source.book, cancel_session=make_canceller(box), box=box,
                     verify_login=verify_login, has_credentials=lambda u: bool(u["deciplus_email"] and u["deciplus_secret"]))
 
 

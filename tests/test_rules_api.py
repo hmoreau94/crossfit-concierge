@@ -35,13 +35,3 @@ def test_duplicate_and_unknown(client):
     assert client.patch(f"/api/rules/{other}", json={"time": "07:00"}).status_code == 409
     assert client.patch("/api/rules/999", json={"enabled": False}).json()["error"]["code"] == "not_found"
     assert client.delete("/api/rules/999").status_code == 404
-
-
-def test_pause_and_resume(client):
-    assert client.get("/api/pause").json() == {"paused": False, "until": None}
-    ok = client.put("/api/pause", json={"until": "2027-01-05"})
-    assert ok.json() == {"paused": True, "until": "2027-01-05"} and client.get("/api/pause").json()["until"] == "2027-01-05"
-    past = client.put("/api/pause", json={"until": "2026-12-22"})
-    assert past.status_code == 422 and past.json()["error"]["field"] == "until"
-    assert client.put("/api/pause", json={"until": None}).json() == {"paused": False, "until": None}
-    assert client.put("/api/pause", json={"until": "nope"}).status_code == 422

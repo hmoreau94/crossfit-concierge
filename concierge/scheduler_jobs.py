@@ -5,13 +5,13 @@ Jobs:
   open-<session id>  one-shot at each upcoming bookable_at that matches a rule, so the booking happens on the minute
 """
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from . import engine, settings, store
+from . import away, engine, settings, store
 from .services import Services
 from .week import day_entries, WOULD_BOOK, WOULD_WAITLIST
 
@@ -29,13 +29,13 @@ def pending_openings(s: Services) -> list:
                 continue
             sessions = s.sessions_from(raw)
             rules = store.enabled_rules(s.db, u["id"])
-            paused = date.fromisoformat(u["paused_until"]) if u["paused_until"] else None
+            period = away.current_away(u, now.date())
             cancelled = store.cancelled_session_ids(s.db, u["id"])
             failed = store.failed_bookings(s.db, u["id"], now)
             for day in sorted({x.start.date() for x in sessions}):
                 if (day - now.date()).days > settings.MAX_DAYS + 7:
                     continue
-                for e in day_entries(day, rules, sessions, paused, now, cancelled, failed):
+                for e in day_entries(day, rules, sessions, period, now, cancelled, failed):
                     if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and e.session.bookable_at > now:
                         found[(u["id"], e.session.id)] = e.session
         except Exception:
@@ -47,7 +47,10 @@ def rebuild(sched: BackgroundScheduler, s: Services) -> int:
     """Drop and recreate the one-shot jobs from the database. Returns how many were scheduled."""
     for job in sched.get_jobs():
         if job.id.startswith("open-"):
-            job.remove()
+            try:
+                job.remove()
+            except Exception:  # another rebuild removed it first
+                pass
     sessions = pending_openings(s)
     for x in {x.id: x for x in sessions}.values():
         sched.add_job(engine.tick, DateTrigger(run_date=x.bookable_at + timedelta(seconds=1)), args=[s, settings.OPEN_TICK_GAP_S],

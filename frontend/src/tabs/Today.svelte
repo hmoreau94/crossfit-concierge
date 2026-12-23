@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, DAY_SHORT, dayNum, isoToday, parseDay } from "../lib/format";
+  import { DAY_FULL, DAY_SHORT, dayNum, fmtDay, isoToday, parseDay } from "../lib/format";
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
   import Hint from "../components/Hint.svelte";
@@ -67,13 +67,15 @@
 {#if next}<Hint id="today" title="Your day at a glance" text="Your next class, then today’s workout for your level. Tap ? any time for help." />{/if}
 {#if app.loading && !app.week}
   <Skeleton kind="bar" />
-{:else if app.pause.paused}
-  <section class="card off tight" aria-labelledby="next-h">
-    <h2 id="next-h" class="h-s">Auto-booking is paused</h2>
-    <p class="s">Back on {app.pause.until}. Nothing will be booked until then.</p>
-    <button class="btn sm" onclick={() => (app.tab = "w")}>Edit holiday mode</button>
+{:else}
+{#if app.pause.state === "active" && app.pause.to}
+  <section class="card off tight" aria-labelledby="away-h">
+    <h2 id="away-h" class="h-s">You’re away</h2>
+    <p class="s">Until {fmtDay(app.pause.to)}, that day included. Nothing new will be booked{next ? "; the class you kept is below" : ""}.</p>
+    <button class="btn sm" onclick={() => (app.tab = "w")}>Edit away dates</button>
   </section>
-{:else if next}
+{/if}
+{#if next}
   {const [tone, txt] = $derived(LABEL[next.e.status])}
   {const left = $derived(spots(next.e))}
   <section class="card nextbar" aria-labelledby="next-h">
@@ -84,12 +86,13 @@
     </div>
     <span class="pill {tone}"><span aria-hidden="true">{tone === "ok" ? "✓" : "⏳"}</span>{txt}</span>
   </section>
-{:else}
+{:else if app.pause.state !== "active"}
   <section class="card off tight" aria-labelledby="next-h">
     <h2 id="next-h" class="h-s">Nothing booked</h2>
     <p class="s">{app.rules.length ? "No class matches your rules in the next days." : "Pick the classes you want booked every week."}</p>
     <button class="btn sm" onclick={() => (app.tab = "c")}>{app.rules.length ? "See my rules" : "Pick classes"}</button>
   </section>
+{/if}
 {/if}
 
 <div class="lbl"><span>Today’s workout</span>

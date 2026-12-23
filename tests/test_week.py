@@ -2,6 +2,7 @@ import json
 from datetime import date
 
 from concierge import store
+from concierge.away import Away
 from concierge.deciplus import DeciplusAuthError, DeciplusError, DeciplusRateLimited
 from concierge.models import Rule, Session
 from concierge.week import build_week
@@ -35,10 +36,13 @@ def test_closed_day_is_reported_not_booked():
     assert [e["status"] for e in w["2026-12-25"]] == ["closed"] and w["2026-12-25"][0]["reason"] == "gym_closed"
 
 
-def test_pause_covers_days_before_return_date():
-    w = entries([Rule(1, "07:00", "CrossFit")], paused=date(2026, 12, 30), days=10)
-    assert w["2026-12-29"][0]["status"] == "paused"
-    after = entries([Rule(1, "07:00", "CrossFit")], paused=date(2026, 12, 29), days=10)
+def test_away_covers_first_and_last_day_included():
+    rule = [Rule(1, "07:00", "CrossFit")]  # Tuesdays: 22 (past start), 29
+    w = entries(rule, paused=Away(date(2026, 12, 29), date(2026, 12, 29)), days=10)  # a one-day period
+    assert w["2026-12-29"][0]["status"] == "paused" and w["2026-12-29"][0]["reason"] == "away"
+    ends = entries(rule, paused=Away(date(2026, 12, 23), date(2026, 12, 29)), days=10)
+    assert ends["2026-12-29"][0]["status"] == "paused"  # the last day is included
+    after = entries(rule, paused=Away(date(2026, 12, 23), date(2026, 12, 28)), days=10)
     assert after["2026-12-29"][0]["status"] == "would_book"
 
 

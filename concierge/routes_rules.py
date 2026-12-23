@@ -1,4 +1,4 @@
-"""/api/rules CRUD and the holiday pause."""
+"""/api/rules CRUD. The away period is in routes_away.py."""
 import sqlite3
 from sqlite3 import IntegrityError
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from . import auth, store
 from .errors import ApiError
-from .schemas import PauseIn, RuleIn, RuleOut, RulePatch
+from .schemas import RuleIn, RuleOut, RulePatch
 
 router = APIRouter(prefix="/api")
 
@@ -77,17 +77,3 @@ def delete_rule(rule_id: int, s=Depends(svc), user=Depends(current_user)):
         raise _not_found()
     store.delete_rule(s.db, rule_id)
     return Response(status_code=204)
-
-
-@router.get("/pause")
-def get_pause(user=Depends(current_user)):
-    return {"paused": bool(user["paused_until"]), "until": user["paused_until"]}
-
-
-@router.put("/pause")
-def put_pause(body: PauseIn, s=Depends(svc), user=Depends(current_user)):
-    """Holiday pause: nothing is booked for classes before the return date. until=null resumes."""
-    if body.until is not None and body.until <= s.now().date():
-        raise ApiError(422, "invalid", "Pick a later date", "The return date must be after today.", "until")
-    store.set_pause(s.db, user["id"], body.until.isoformat() if body.until else None)
-    return {"paused": body.until is not None, "until": body.until.isoformat() if body.until else None}
