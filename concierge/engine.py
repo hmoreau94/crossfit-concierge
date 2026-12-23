@@ -95,6 +95,8 @@ def _record(s: Services, a: dict, status: str, wait_index: int | None = None, re
     store.upsert_booking(s.db, a["user_id"], a["session_id"], a["starts_at"], a["name"], a["type"], status, wait_index, reason,
                          at=s.now().isoformat())
     store.set_state(s.db, a["user_id"], **{f"attempts:{a['session_id']}": None, f"attempt_at:{a['session_id']}": None})
+    log.info("%s %s '%s' at %s (session %s, user %s)%s", status.upper(), a["type"], a["name"], a["starts_at"], a["session_id"], a["user_id"],
+             f": {reason}" if status == "failed" and reason else "")
 
 
 def _retry_later(s: Services, a: dict, last: str) -> str:
@@ -202,6 +204,7 @@ def tick(s: Services, max_age_s: float = 0) -> list[dict]:
                     continue
                 todo = would_do(s, user, s.sessions_from(raw))
                 if live and todo:
+                    log.info("user %s: %s class(es) to book now", user["id"], len(todo))
                     for r in book_for(s, user, todo):
                         line = f"LIVE {r['verb']} {r['type']} '{r['name']}' at {r['starts_at']} -> {r['outcome']} (session {r['session_id']}, user {r['user_id']})"
                         log.info(line)

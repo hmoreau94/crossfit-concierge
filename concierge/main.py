@@ -11,6 +11,18 @@ from . import (auth, errors, routes_auth, routes_calendar, routes_health, routes
                settings)
 from .services import Services
 
+def configure_logging() -> None:
+    """The app's own loggers (concierge.*) were left at WARNING, so booking outcomes never reached the add-on Log tab."""
+    lg = logging.getLogger("concierge")
+    if lg.handlers:
+        return  # already set up (tests, reloads): do not print every line twice
+    h = logging.StreamHandler()
+    h.setFormatter(logging.Formatter("%(levelname)s: %(name)s: %(message)s"))
+    lg.addHandler(h)
+    lg.setLevel(logging.INFO)
+    lg.propagate = False
+
+
 ROUTERS = [routes_auth.router, routes_rules.router, routes_week.router, routes_wod.router, routes_timetable.router,
            routes_calendar.router, routes_health.router]
 
@@ -55,4 +67,6 @@ def default_services() -> Services:
 
 def app_factory() -> FastAPI:
     """For uvicorn: `uvicorn concierge.main:app_factory --factory --port 8099`."""
+    configure_logging()
+    logging.getLogger("concierge").info("booking mode: %s", "DRY-RUN (nothing is booked)" if settings.DRY_RUN else "LIVE (bookings are real)")
     return create_app(run_scheduler=True)

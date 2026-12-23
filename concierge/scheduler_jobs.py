@@ -67,7 +67,8 @@ def build_scheduler(s: Services, start: bool = True) -> BackgroundScheduler:
     sched = BackgroundScheduler(timezone=settings.TIMEZONE)
     sched.add_job(lambda: _tick_and_rebuild(sched, s), IntervalTrigger(minutes=settings.SYNC_EVERY_MIN),
                   id="sync", replace_existing=True, max_instances=1, coalesce=True, misfire_grace_time=120)
-    rebuild(sched, s)  # state from the last snapshot, before the first sync even runs
+    n = rebuild(sched, s)  # state from the last snapshot, before the first sync even runs
+    log.info("scheduler ready: %s booking opening(s) planned, sync every %s min", n, settings.SYNC_EVERY_MIN)
     if start:
         sched.start()
         sched.add_job(lambda: _tick_and_rebuild(sched, s), id="startup", misfire_grace_time=60)
