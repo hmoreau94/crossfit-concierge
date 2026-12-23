@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: crossfit-concierge
-Version: 0.1.0
+Version: 0.4.3
 Summary: Self-hosted auto-booking and WOD app for a CrossFit gym on Deciplus
 Requires-Python: >=3.11
 Requires-Dist: fastapi>=0.115

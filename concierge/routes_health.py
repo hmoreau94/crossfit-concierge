@@ -3,7 +3,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
 
-from . import settings, store, sync
+from . import store, sync
 from . import auth
 from .routes_rules import svc
 
