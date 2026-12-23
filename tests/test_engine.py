@@ -27,10 +27,14 @@ def test_tick_logs_would_book_inside_window_only(services, clock, caplog):
 def test_outside_window_and_not_yet_bookable_are_ignored(services, clock):
     seed(services)
     clock.value = datetime(2026, 12, 22, 9, 0, tzinfo=PARIS)
-    # Tue 29 is 7 days away (inside MIN..MAX) and bookable_at is 22 Dec 07:00 -> ok; Tue 5 Jan is 14 days away
+    # Tue 29 is 7 days away (inside MAX) and bookable_at is 22 Dec 07:00 -> ok; Tue 5 Jan is 14 days away
     starts = [a["starts_at"][:10] for a in engine.tick(services)]
     assert "2026-12-29" in starts and "2027-01-05" not in starts
-    clock.value = datetime(2026, 12, 27, 9, 0, tzinfo=PARIS)  # Tue 29 is only 2 days away: below MIN_DAYS
+    clock.value = datetime(2026, 12, 27, 9, 0, tzinfo=PARIS)  # Tue 29 is only 2 days away: still booked (no minimum)
+    assert "2026-12-29" in [a["starts_at"][:10] for a in engine.tick(services)]
+    clock.value = datetime(2026, 12, 28, 9, 0, tzinfo=PARIS)  # tomorrow: still booked
+    assert "2026-12-29" in [a["starts_at"][:10] for a in engine.tick(services)]
+    clock.value = datetime(2026, 12, 29, 8, 0, tzinfo=PARIS)  # started at 07:00: too late
     assert "2026-12-29" not in [a["starts_at"][:10] for a in engine.tick(services)]
 
 

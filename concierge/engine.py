@@ -1,7 +1,7 @@
 """Booking engine: decide what to book now and, unless in dry-run, book it.
 
 Window rule (same as the old system): a class is considered when it is bookable (bookable_at has passed),
-has not started, and starts between today+MIN_DAYS and today+MAX_DAYS. Days inside the member's away period (first and last day included) are skipped.
+has not started, and starts within today+MAX_DAYS (today and tomorrow included). Days inside the member's away period (first and last day included) are skipped.
 
 Safety rules of the live path:
   - nothing is booked in dry-run (CONCIERGE_DRY_RUN=1, the default in code) or when this build has no booker;
@@ -50,7 +50,7 @@ def _user_lock(uid: int) -> threading.Lock:
 def in_window(s: Session, now: datetime) -> bool:
     today = now.date()
     delta = (s.start.date() - today).days
-    return s.bookable_at <= now < s.start and settings.MIN_DAYS <= delta <= settings.MAX_DAYS
+    return s.bookable_at <= now < s.start and 0 <= delta <= settings.MAX_DAYS
 
 
 def _stop_reason(s: Services, uid: int) -> str | None:

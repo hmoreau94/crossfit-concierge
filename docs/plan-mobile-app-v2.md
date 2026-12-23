@@ -97,7 +97,7 @@ Sampled 14 days live (2026-12-21 to 2027-01-03, track 817657, sections=all):
 | Waitlist handling | Status shown + push |
 | iCloud CalDAV | .ics link; CalDAV optional |
 | Weekly WOD broadcast, "next week available" | Push when next week published |
-| MIN/MAX days ahead (3-10), Europe/Paris | Admin settings |
+| MAX days ahead (10), Europe/Paris | Admin settings |
 
 ## Deployment notes
 - Target: a Home Assistant install on an arm64 board (aarch64), so CI publishes an arm64 image next to amd64. The machine has plenty of CPU, RAM and disk for the app.
