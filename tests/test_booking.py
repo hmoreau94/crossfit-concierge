@@ -166,10 +166,10 @@ def test_rate_limit_backs_off_like_the_sync_and_stops_all_booking(services, live
     assert len(calls) == 2  # wait over: one more try
 
 
-def test_paused_or_cancelled_classes_are_not_booked(services, live):
-    store.set_pause(services.db, live["id"], "2027-01-30")
+def test_away_or_cancelled_classes_are_not_booked(services, live):
+    store.set_away(services.db, live["id"], "2026-12-22", "2027-01-29")
     assert engine.tick(services) == [] and services.calls == []
-    store.set_pause(services.db, live["id"], None)
+    store.set_away(services.db, live["id"], None, None)
     sid = session_id("2026-12-29", "07:00")
     store.upsert_booking(services.db, live["id"], sid, "2026-12-29T07:00:00+01:00", "CrossFit", "CrossFit", "cancelled")
     assert engine.tick(services) == [] and services.calls == []
@@ -406,7 +406,7 @@ def test_ticks_close_together_count_once(services, live, clock):
         clock.value += timedelta(seconds=20)
 
 
-def test_holiday_mode_switched_on_while_waiting_is_respected(services, live):
+def test_away_dates_saved_while_waiting_are_respected(services, live):
     """The user row used by the tick is read fresh, and again before each class."""
     sid = session_id("2026-12-29", "07:00")
     flipped = []
@@ -419,8 +419,8 @@ def test_holiday_mode_switched_on_while_waiting_is_respected(services, live):
     other = store.insert_rule(services.db, live["id"], 2, "07:00", "CrossFit", None, True)  # Wed 30 Dec
     real_sleep = services.sleep
 
-    def pause_during_wait(sec):  # the member taps "holiday" between the two classes
-        store.set_pause(services.db, live["id"], "2027-01-30")
+    def pause_during_wait(sec):  # the member saves away dates between the two classes
+        store.set_away(services.db, live["id"], "2026-12-22", "2027-01-29")
         real_sleep(sec)
 
     services.sleep = pause_during_wait

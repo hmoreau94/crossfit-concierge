@@ -1,4 +1,4 @@
-import type { Health, Me, Admin, Pause, Rule, RuleIn, Timetable, Week, WodWeek } from "./types";
+import type { AwayIn, AwayPreview, AwayResult, Health, Me, Admin, Pause, Rule, RuleIn, Timetable, Week, WodWeek } from "./types";
 
 /** An API error in the backend's single format: a short title and one plain sentence. */
 export class ApiError extends Error {
@@ -32,7 +32,8 @@ export const api = {
   patchRule: (id: number, r: Partial<RuleIn>) => call<Rule>("PATCH", "/api/rules/" + id, r),
   deleteRule: (id: number) => call<void>("DELETE", "/api/rules/" + id),
   pause: () => call<Pause>("GET", "/api/pause"),
-  setPause: (until: string | null) => call<Pause>("PUT", "/api/pause", { until }),
+  awayPreview: (from: string, to: string) => call<AwayPreview>("GET", `/api/pause/preview?from=${from}&to=${to}`),
+  setAway: (body: AwayIn) => call<AwayResult>("PUT", "/api/pause", body),
   week: () => call<Week>("GET", "/api/week"),
   timetable: () => call<Timetable>("GET", "/api/timetable"),
   wod: (start: string, days = 7) => call<WodWeek>("GET", `/api/wod?start=${start}&days=${days}`),

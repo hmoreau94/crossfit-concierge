@@ -8,7 +8,7 @@ class Store {
   /** undefined: not asked yet. null: signed out. */
   me = $state<Me | null | undefined>(undefined);
   rules = $state<Rule[]>([]);
-  pause = $state<Pause>({ paused: false, until: null });
+  pause = $state<Pause>({ state: "none", from: null, to: null });
   week = $state<Week | null>(null);
   timetable = $state<Timetable | null>(null);
   health = $state<Health | null>(null);
@@ -100,7 +100,7 @@ class Store {
     } finally {  // even when the server call fails: the next person on this phone must not see this account's data
       this.me = null;
       this.rules = []; this.week = null; this.health = null; this.timetable = null;
-      this.pause = { paused: false, until: null };
+      this.pause = { state: "none", from: null, to: null };
       if ("caches" in window) await caches.delete("data-v2");
     }
   }

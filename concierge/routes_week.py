@@ -1,9 +1,7 @@
 """GET /api/week: what the engine would do next, from live read-only Deciplus data (or the last snapshot)."""
-from datetime import date
-
 from fastapi import APIRouter, Depends
 
-from . import settings, store, sync
+from . import away, settings, store, sync
 from .routes_rules import current_user, svc
 from .week import build_week
 
@@ -21,8 +19,8 @@ def week(refresh: bool = True, s=Depends(svc), user=Depends(current_user)):
     raw = store.latest_snapshot(s.db, uid)
     fresh = sync.freshness(s, user)
     sessions = s.sessions_from(raw) if raw else []
-    paused = date.fromisoformat(user["paused_until"]) if user["paused_until"] else None
-    days = build_week(store.enabled_rules(s.db, user["id"]), sessions, paused, s.now().date(), now=s.now(),
+    period = away.current_away(user, s.now().date())
+    days = build_week(store.enabled_rules(s.db, user["id"]), sessions, period, s.now().date(), now=s.now(),
                       cancelled=store.cancelled_session_ids(s.db, uid), failed=store.failed_bookings(s.db, uid, s.now())) if raw else []
     return {"dry_run": settings.DRY_RUN, "engine_state": state, "stale": fresh["stale"], "last_sync": fresh["last_sync"],
-            "age_minutes": fresh["age_minutes"], "paused_until": user["paused_until"], "days": days}
+            "age_minutes": fresh["age_minutes"], "away": away.view(user, s.now().date()), "days": days}

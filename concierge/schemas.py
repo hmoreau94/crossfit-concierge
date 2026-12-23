@@ -2,7 +2,7 @@
 import re
 from datetime import date
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .models import ACTIVITY_TYPES
 
@@ -82,5 +82,16 @@ class RuleOut(BaseModel):
     enabled: bool
 
 
-class PauseIn(BaseModel):
-    until: date | None = None  # the return date: first day classes are booked again; null = resume now
+class AwayIn(BaseModel):
+    """The away period. Both days are included. first = last = null removes it."""
+    first: date | None = Field(default=None, alias="from")
+    last: date | None = Field(default=None, alias="to")
+    cancel_bookings: bool = False  # also cancel the classes already booked inside the period
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    @model_validator(mode="after")
+    def _both_or_none(self):
+        if (self.first is None) != (self.last is None):
+            raise ValueError("send both from and to, or neither to remove the period")
+        return self

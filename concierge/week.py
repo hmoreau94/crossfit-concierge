@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from . import settings
-from .models import Rule, Session
+from .away import Away
+from .models import HELD_STATUSES, Rule, Session
 from .rules import matches
 
 # Day entry statuses shown by the app.
@@ -40,7 +41,7 @@ def _gym_has_classes(day: date, sessions: list[Session]) -> bool:
     return any(s.start.date() == day and s.type not in ("Open Gym", "Intro") for s in sessions)
 
 
-def build_week(rules: list[Rule], sessions: list[Session], paused_until: date | None, today: date,
+def build_week(rules: list[Rule], sessions: list[Session], away: Away | None, today: date,
                days: int | None = None, now: datetime | None = None,
                cancelled: frozenset[int] = frozenset(), failed: dict[int, str] | None = None) -> list[dict]:
     """One dict per day from today: the entries the engine would produce, one booking per day at most."""
@@ -49,11 +50,11 @@ def build_week(rules: list[Rule], sessions: list[Session], paused_until: date | 
     for i in range(days):
         day = today + timedelta(days=i)
         out.append({"date": day.isoformat(), "weekday": day.weekday(),
-                    "entries": [e.as_dict() for e in day_entries(day, rules, sessions, paused_until, now, cancelled, failed)]})
+                    "entries": [e.as_dict() for e in day_entries(day, rules, sessions, away, now, cancelled, failed)]})
     return out
 
 
-def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_until: date | None,
+def day_entries(day: date, rules: list[Rule], sessions: list[Session], away: Away | None,
                 now: datetime | None, cancelled: frozenset[int] = frozenset(), failed: dict[int, str] | None = None) -> list[Entry]:
     day_rules = sorted((r for r in rules if r.weekday == day.weekday()), key=lambda r: r.time)
     if not day_rules:
@@ -66,8 +67,15 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], paused_un
             if over:
                 return [Entry(day, PAST, r, reason="past", note="Already took place today.") for r in over[:1]]
         return [Entry(day, CLOSED, r, reason="gym_closed", note="Gym closed. Nothing booked.") for r in day_rules[:1]]
-    if paused_until and day < paused_until:
-        return [Entry(day, PAUSED, r, reason="paused", note=f"Paused until {paused_until:%a %d %b}.") for r in day_rules[:1]]
+    if away and away.covers(day):  # first and last day included
+        # A class the member chose to keep is still theirs: show it, so the week does not hide a real booking.
+        todays = [s for s in sessions if s.start.date() == day]
+        for r in day_rules:
+            kept = next((x for x in todays if matches(r, x) and x.status in HELD_STATUSES), None)
+            if kept:
+                status = BOOKED if kept.status == "registered" else WAITLIST
+                return [Entry(day, status, r, kept, note="Kept while you’re away.")]
+        return [Entry(day, PAUSED, day_rules[0], reason="away", note=f"Away until {away.last:%a %d %b}.")]
     out = []
     todays = [s for s in sessions if s.start.date() == day]
     # A class the user already holds counts for the whole day, even when a later rule's class is the one they hold:

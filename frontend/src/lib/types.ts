@@ -1,7 +1,12 @@
 // Shapes returned by the FastAPI backend (see concierge/schemas.py and the routes_*.py files).
 export type Rule = { id: number; weekday: number; time: string; type: string; exact_name: string | null; enabled: boolean };
 export type RuleIn = { weekday: number; time: string; type: string; exact_name?: string | null; enabled?: boolean };
-export type Pause = { paused: boolean; until: string | null };
+/** The away period: first and last day are both included. */
+export type Pause = { state: "none" | "upcoming" | "active"; from: string | null; to: string | null };
+export type AwayClass = { session_id: number; date: string; time: string; name: string; type: string; status: "booked" | "waitlist"; reason?: string };
+export type AwayPreview = { classes: AwayClass[]; dry_run: boolean };
+export type AwayResult = Pause & { dry_run: boolean; cancelled: AwayClass[]; failed: AwayClass[]; would_cancel: AwayClass[] };
+export type AwayIn = { from: string | null; to: string | null; cancel_bookings?: boolean };
 
 export type EntryStatus = "booked" | "would_book" | "waitlist" | "would_waitlist" | "skipped" | "closed" | "paused" | "past" | "failed";
 export type Entry = {
@@ -11,7 +16,7 @@ export type Entry = {
 export type Day = { date: string; weekday: number; entries: Entry[] };
 export type Week = {
   dry_run: boolean; engine_state: string; stale: boolean; last_sync: string | null; age_minutes: number | null;
-  paused_until: string | null; days: Day[];
+  away: Pause; days: Day[];
 };
 
 export type TimetableClass = { type: string; names: string[]; capacity: number; hidden_by_default: boolean };

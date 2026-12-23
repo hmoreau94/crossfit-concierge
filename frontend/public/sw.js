@@ -2,7 +2,7 @@
 const SHELL = "shell-v1";
 const DATA = "data-v2"; // v2: drops answers cached before account data was kept out of the cache
 // Who the data belongs to is not part of the URL, so these are never cached (one phone can hold several accounts).
-const NEVER_CACHE = ["/api/session", "/api/admin/", "/api/me", "/api/invites/", "/api/login", "/api/logout"];
+const NEVER_CACHE = ["/api/session", "/api/admin/", "/api/me", "/api/pause/preview", "/api/invites/", "/api/login", "/api/logout"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.webmanifest"])));

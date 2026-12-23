@@ -20,7 +20,8 @@
         { term: "Waitlist", pill: ["wl", "⏳"], text: "The class is full and you’re on the waiting list. “Will waitlist” means the app will join it." },
         { term: "Skipped", pill: ["skip", "⊘"], text: "The app left this one out. The reason shows under the class." },
         { term: "Done", pill: ["skip", "✓"], text: "Today’s class has already taken place." },
-        { term: "Holiday mode", text: "Pauses all booking until the day you pick. Nothing is cancelled." },
+        { term: "Away", pill: ["skip", "⏸"], text: "You’re away that day, so nothing is booked." },
+        { term: "Away dates", text: "Pick your first and last day away. Nothing is booked on those two days or between them. If classes are already booked then, you choose to keep or cancel them. Ending your away dates early books the classes your rules ask for." },
       ],
     },
     c: {

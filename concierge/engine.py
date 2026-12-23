@@ -1,7 +1,7 @@
 """Booking engine: decide what to book now and, unless in dry-run, book it.
 
 Window rule (same as the old system): a class is considered when it is bookable (bookable_at has passed),
-has not started, and starts between today+MIN_DAYS and today+MAX_DAYS. Days before the pause return date are skipped.
+has not started, and starts between today+MIN_DAYS and today+MAX_DAYS. Days inside the member's away period (first and last day included) are skipped.
 
 Safety rules of the live path:
   - nothing is booked in dry-run (CONCIERGE_DRY_RUN=1, the default in code) or when this build has no booker;
@@ -17,7 +17,7 @@ import logging
 import threading
 from datetime import date, datetime
 
-from . import settings, store, sync
+from . import away, settings, store, sync
 from .deciplus import DeciplusAuthError, DeciplusBookingRefused, DeciplusError, DeciplusRateLimited, DeciplusSessionFull
 from .models import Session
 from .services import Services
@@ -66,13 +66,13 @@ def _stop_reason(s: Services, uid: int) -> str | None:
 def would_do(s: Services, user, sessions: list[Session]) -> list[dict]:
     """Actions the engine takes now for one user: book or waitlist, inside the window."""
     now = s.now()
-    paused = date.fromisoformat(user["paused_until"]) if user["paused_until"] else None
+    period = away.current_away(user, now.date())
     rules = store.enabled_rules(s.db, user["id"])
     cancelled, failed = store.cancelled_session_ids(s.db, user["id"]), store.failed_bookings(s.db, user["id"], now)
     todo = []
     days = sorted({x.start.date() for x in sessions if in_window(x, now)})
     for day in days:
-        for e in day_entries(day, rules, sessions, paused, now, cancelled, failed):
+        for e in day_entries(day, rules, sessions, period, now, cancelled, failed):
             if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and in_window(e.session, now):
                 todo.append({"user_id": user["id"], "session_id": e.session.id, "starts_at": e.session.start.isoformat(),
                              "name": e.session.name, "type": e.session.type, "session_status": e.session.status,
@@ -173,7 +173,8 @@ def book_for(s: Services, user, actions: list[dict]) -> list[dict]:
         if _stop_reason(s, uid):  # holiday mode switched on, account removed or rate limited while we were busy
             break
         user = store.get_user(s.db, uid)
-        if user["paused_until"] and a["starts_at"][:10] < user["paused_until"]:
+        period = away.current_away(user, s.now().date())
+        if period and period.covers(date.fromisoformat(a["starts_at"][:10])):
             continue
         outcome = _book_one(s, user, a)
         touched = True

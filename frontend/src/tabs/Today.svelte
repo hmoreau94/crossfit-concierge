@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, DAY_SHORT, dayNum, isoToday, parseDay } from "../lib/format";
+  import { DAY_FULL, DAY_SHORT, dayNum, fmtDay, isoToday, parseDay } from "../lib/format";
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
   import Hint from "../components/Hint.svelte";
@@ -67,11 +67,11 @@
 {#if next}<Hint id="today" title="Your day at a glance" text="Your next class, then today’s workout for your level. Tap ? any time for help." />{/if}
 {#if app.loading && !app.week}
   <Skeleton kind="bar" />
-{:else if app.pause.paused}
+{:else if app.pause.state === "active" && app.pause.to}
   <section class="card off tight" aria-labelledby="next-h">
-    <h2 id="next-h" class="h-s">Auto-booking is paused</h2>
-    <p class="s">Back on {app.pause.until}. Nothing will be booked until then.</p>
-    <button class="btn sm" onclick={() => (app.tab = "w")}>Edit holiday mode</button>
+    <h2 id="next-h" class="h-s">You’re away</h2>
+    <p class="s">Until {fmtDay(app.pause.to)}, that day included. Nothing will be booked.</p>
+    <button class="btn sm" onclick={() => (app.tab = "w")}>Edit away dates</button>
   </section>
 {:else if next}
   {const [tone, txt] = $derived(LABEL[next.e.status])}

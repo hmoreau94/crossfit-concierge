@@ -83,8 +83,9 @@ def clear_deciplus(db: sqlite3.Connection, user_id: int) -> None:
     db.commit()
 
 
-def set_pause(db: sqlite3.Connection, user_id: int, until: str | None) -> None:
-    db.execute("UPDATE users SET paused_until = ? WHERE id = ?", (until, user_id))
+def set_away(db: sqlite3.Connection, user_id: int, first: str | None, last: str | None) -> None:
+    """The away period, both days included. None, None removes it."""
+    db.execute("UPDATE users SET away_from = ?, away_to = ? WHERE id = ?", (first, last, user_id))
     db.commit()
 
 
@@ -162,11 +163,17 @@ def track_bookings(db: sqlite3.Connection, user_id: int, sessions: list, now: da
         prev = known.get(x.id)
         if x.status in held:
             kind = "booked" if x.status == "registered" else "waitlist"
-            upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, kind)
+            # an away-cancel in flight keeps its mark, so a read taken just before the DELETE can't erase it
+            keep = prev["reason"] if prev is not None and prev["reason"] == AWAY_REASON else None
+            upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, kind, reason=keep)
         elif prev is not None and prev["status"] in ("booked", "waitlist"):
             if now is not None and prev["reason"] == AUTO_REASON and (now - datetime.fromisoformat(prev["updated_at"])).total_seconds() < RECENT_S:
                 continue
-            upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, "cancelled", reason="cancelled by the member")
+            why = AWAY_REASON if prev["reason"] == AWAY_REASON else "cancelled by the member"
+            upsert_booking(db, user_id, x.id, x.start.isoformat(), x.name, x.type, "cancelled", reason=why)
+
+
+AWAY_REASON = "cancelled for your away dates"  # the app cancelled it: not the member's choice, so it may be booked again
 
 
 FAILED_TTL_S = 3600  # a "Not booked" lasts this long, then the engine tries the class again (pass renewed, quota freed)
@@ -183,7 +190,8 @@ def failed_bookings(db: sqlite3.Connection, user_id: int, now: datetime | None =
 
 
 def cancelled_session_ids(db: sqlite3.Connection, user_id: int) -> frozenset[int]:
-    return frozenset(b["session_id"] for b in list_bookings(db, user_id, ("cancelled",)))
+    """Classes the member cancelled by hand: never booked again. Ones cancelled for the away dates do not count."""
+    return frozenset(b["session_id"] for b in list_bookings(db, user_id, ("cancelled",)) if b["reason"] != AWAY_REASON)
 
 
 # --- key/value sync state, snapshots, engine runs -----------------------------
