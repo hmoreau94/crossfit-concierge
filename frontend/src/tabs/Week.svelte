@@ -5,10 +5,11 @@
   import { app } from "../lib/state.svelte";
   import { DAY_SHORT, dayNum, fmtDay, parseDay, ruleText } from "../lib/format";
   import Away from "../components/Away.svelte";
-  import { addToCalendar, copyCalendarLink } from "../lib/calendar";
+  import { addToCalendar, copyCalendarLink, preloadCalendar } from "../lib/calendar";
   import type { Entry } from "../lib/types";
 
   let awaySheet = $state(false);
+  $effect(() => { preloadCalendar(); });
 
   const PILL: Record<string, [string, string, string]> = {
     booked: ["ok", "✓", "Booked"], would_book: ["ok", "✓", "Will book"], waitlist: ["wl", "⏳", "Waitlist"], would_waitlist: ["wl", "⏳", "Will waitlist"],
@@ -58,7 +59,7 @@
   <div class="lbl"><span>Calendar</span></div>
   <div class="card">
     <div class="row"><div class="grow"><div class="t">Add to your calendar</div><div class="s">Apple or Google Calendar. It stays up to date.</div></div></div>
-    <div class="row"><button class="btn sm" onclick={addToCalendar}>Add to calendar</button><button class="btn g sm" onclick={copyCalendarLink}>Copy link</button></div>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm" onclick={addToCalendar}>Add to calendar</button><button class="btn g sm" onclick={copyCalendarLink}>Copy link</button></div>
   </div>
 {/if}
 

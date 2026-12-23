@@ -1,7 +1,7 @@
 <script lang="ts">
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
-    import { app } from "../lib/state.svelte";
+  import { app } from "../lib/state.svelte";
   import { DAY_FULL, DAY_SHORT, ruleText } from "../lib/format";
   import RuleSheet from "../components/RuleSheet.svelte";
   import type { Rule, TimetableClass } from "../lib/types";

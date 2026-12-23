@@ -40,7 +40,11 @@ test("Profile: level can be changed and the calendar link is there", async ({ pa
   const beginner = sheet.getByRole("button", { name: "Beginner", exact: true });
   await beginner.tap();
   await expect(beginner).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("level"))).toBe("Beginner");
+  const fits = await sheet.getByRole("group", { name: "Level" }).evaluate((el) => el.scrollWidth <= el.clientWidth); // the five levels wrap, none hides behind the edge fade
+  expect(fits).toBe(true);
   await sheet.getByRole("button", { name: "Rx", exact: true }).tap(); // back to the default
+  expect(await page.evaluate(() => localStorage.getItem("level"))).toBe("Rx");
   await expect(sheet.getByRole("button", { name: "Add", exact: true })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Copy link" })).toBeVisible();
 });

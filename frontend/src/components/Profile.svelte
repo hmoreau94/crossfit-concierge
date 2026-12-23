@@ -6,7 +6,7 @@
   import type { Admin } from "../lib/types";
   import { app } from "../lib/state.svelte";
   import { LEVELS } from "../lib/levels";
-  import { addToCalendar, copyCalendarLink } from "../lib/calendar";
+  import { addToCalendar, copyCalendarLink, preloadCalendar } from "../lib/calendar";
   let { onclose }: { onclose: () => void } = $props();
   const h = $derived(app.health);
   const tone = $derived(h?.level === "ok" || !h ? "ok" : h.level);
@@ -17,6 +17,7 @@
   let next = $state("");
   let view = $state<"main" | "connect" | "password" | "units">("main");
 
+  $effect(() => { preloadCalendar(); });
   $effect(() => { if (app.me?.is_admin) api.admin().then((a) => (admin = a)).catch(() => {}); });
 
   async function invite(e: Event) {
