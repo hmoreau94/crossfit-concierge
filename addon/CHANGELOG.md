@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Better: on the WOD tab, days when the gym is closed now show the workout the gym posted, under a "Gym closed" note. You can see the whole week, even if you can't train that day.
+
 ## 0.6.0
 
 - New: the app now has three tabs: Today, Schedule and WOD. Today shows your next class on one line, then today's workout, with your level and kg/lb right there.
