@@ -22,6 +22,29 @@ test("admin sees the members list in Profile, and can sign out", async ({ page }
   await expect(nav(page)).toHaveCount(0);
 });
 
+test("signing out empties the saved copy of the API answers", async ({ page }) => {
+  await signIn(page);
+  // The service worker is blocked in e2e, so plant what it would have saved under the name the app clears.
+  await page.evaluate(async () => { const c = await caches.open("data-v3"); await c.put("/api/week", new Response("{}")); });
+  expect(await page.evaluate(async () => (await caches.keys()).includes("data-v3"))).toBe(true);
+  await page.getByRole("button", { name: "Profile and status" }).tap();
+  await page.locator(".sheet").getByRole("button", { name: "Sign out" }).tap();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(await page.evaluate(async () => (await caches.keys()).includes("data-v3"))).toBe(false);
+});
+
+test("Profile: level can be changed and the calendar link is there", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Profile and status" }).tap();
+  const sheet = page.locator(".sheet");
+  const beginner = sheet.getByRole("button", { name: "Beginner", exact: true });
+  await beginner.tap();
+  await expect(beginner).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Rx", exact: true }).tap(); // back to the default
+  await expect(sheet.getByRole("button", { name: "Add", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Copy link" })).toBeVisible();
+});
+
 test("a member without Deciplus gets the setup steps, not the tabs, and no admin list", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Email").fill(MEMBER.email);

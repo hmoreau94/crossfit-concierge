@@ -1,8 +1,7 @@
 <script lang="ts">
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
-  import Hint from "../components/Hint.svelte";
-  import { app } from "../lib/state.svelte";
+    import { app } from "../lib/state.svelte";
   import { DAY_FULL, DAY_SHORT, ruleText } from "../lib/format";
   import RuleSheet from "../components/RuleSheet.svelte";
   import type { Rule, TimetableClass } from "../lib/types";
@@ -56,7 +55,7 @@
 </div>
 <div class="days">
   {#each DAY_SHORT as d, i}
-    <button class={["d", dow === i && "on"]} aria-pressed={dow === i} aria-label="{DAY_FULL[i]}, {app.rules.filter((r) => r.weekday === i).length} rules" onclick={() => (dow = i)}>
+    <button class={["d", dow === i && "on"]} aria-pressed={dow === i} aria-label="{DAY_FULL[i]}, {app.rules.filter((r) => r.weekday === i).length} {app.rules.filter((r) => r.weekday === i).length === 1 ? "rule" : "rules"}" onclick={() => (dow = i)}>
       <small>{d}</small><span class="dots" aria-hidden="true">{#each Array(Math.min(app.rules.filter((r) => r.weekday === i).length, 3)) as _}<i></i>{/each}</span>
     </button>
   {/each}

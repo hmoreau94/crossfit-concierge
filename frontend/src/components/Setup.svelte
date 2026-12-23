@@ -2,8 +2,8 @@
   import Connect from "./Connect.svelte";
   import UnitsPicker from "./UnitsPicker.svelte";
   import { app } from "../lib/state.svelte";
+  import { LEVELS } from "../lib/levels";
 
-  const LEVELS = ["Rx", "Intermediate", "Beginner", "Masters 55+", "At-Home"];
   const NAMES = ["Connect Deciplus", "Your level", "Your first class"];
   let step = $state<2 | 3>(2);
   // Not connected yet: always the first step. Afterwards the person moves on by hand.
