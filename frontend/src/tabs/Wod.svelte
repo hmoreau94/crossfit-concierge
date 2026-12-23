@@ -45,7 +45,7 @@
 {#if data}<h2 class="dayh">{heading}</h2>{/if}
 
 {#if current?.gym_closed && current.published}
-  <div class="banner grey" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><div><b>Gym closed</b>No classes that day. This is the programme the gym posted.</div></div>
+  <div class="banner grey" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><div><b>Gym closed</b>No classes that day. This is the workout the gym posted.</div></div>
 {/if}
 {#if current?.stale}
   <div class="banner warn" role="status"><div><b>Can’t refresh the workout</b>Showing the saved copy.</div></div>
