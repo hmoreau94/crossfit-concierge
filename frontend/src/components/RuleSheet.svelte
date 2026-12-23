@@ -18,7 +18,7 @@
     const out = await app.guard(() => (rule ? api.patchRule(rule.id, { exact_name: exact }) : api.addRule(body)));
     if (!out) return;
     onclose();
-    app.toast("Rule saved. " + DAY_FULL[weekday].slice(0, 3) + " " + time + " will be booked each week.");
+    app.toast("Added. " + DAY_FULL[weekday].slice(0, 3) + " " + time + " is booked every week.");
     await app.reloadRules();
   }
 
@@ -27,13 +27,13 @@
     const ok = await app.guard(async () => (await api.deleteRule(rule.id), true));
     if (!ok) return;
     onclose();
-    app.toast("Rule removed");
+    app.toast("Weekly class removed");
     await app.reloadRules();
   }
 </script>
 
 <Sheet {onclose}>
-  <h2>{rule ? "Your weekly rule" : "Book every week?"}</h2>
+  <h2>{rule ? "Your weekly class" : "Add to your weekly classes?"}</h2>
   <div class="s" style="margin-bottom:12px">Every {DAY_FULL[weekday]} at {time} · {cls.type}</div>
   <button class={["opt", !exact && "on"]} aria-pressed={!exact} style="margin-bottom:8px" onclick={() => (exact = null)}>
     <span class="grow">
@@ -52,7 +52,7 @@
     {/if}
   {/if}
   <div class="s" style="margin:10px 4px 0">If it’s full, we join the waitlist.</div>
-  <button class="btn" disabled={app.offline} onclick={save}>{rule ? "Save changes" : "Book this every week"}</button>
-  {#if rule}<button class="btn del" disabled={app.offline} onclick={remove}>Remove rule</button>{/if}
+  <button class="btn" disabled={app.offline} onclick={save}>{rule ? "Save changes" : "Add to my weekly classes"}</button>
+  {#if rule}<button class="btn del" disabled={app.offline} onclick={remove}>Remove weekly class</button>{/if}
   <button class="btn g" onclick={onclose}>Cancel</button>
 </Sheet>

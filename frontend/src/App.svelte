@@ -9,24 +9,26 @@
   import Setup from "./components/Setup.svelte";
   import Help from "./components/Help.svelte";
   import Profile from "./components/Profile.svelte";
+  import Away from "./components/Away.svelte";
   import Today from "./tabs/Today.svelte";
-  import Week from "./tabs/Week.svelte";
-  import Classes from "./tabs/Classes.svelte";
+  import Schedule from "./tabs/Schedule.svelte";
   import Wod from "./tabs/Wod.svelte";
 
   let profile = $state(false);
   let help = $state(false);
   let pull = $state({ px: 0, busy: false });
-  const titles = { t: "Today", w: "This week", c: "My classes", o: "WOD" } as const;
+  /** The tab names live here only: a rename is one line. */
+  const TAB_LABELS = { today: "Today", schedule: "Schedule", wod: "WOD" } as const;
   const tabs = [
-    { k: "t", label: "Today", icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
-    { k: "w", label: "This week", icon: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/>' },
-    { k: "c", label: "My classes", icon: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>' },
-    { k: "o", label: "WOD", icon: '<path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/>' },
+    { k: "today", icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
+    { k: "schedule", icon: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/>' },
+    { k: "wod", icon: '<path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/>' },
   ] as const;
 
   const dot = $derived(app.offline ? "warn" : app.health?.level === "ok" || !app.health ? "" : app.health.level);
-  const caption = $derived(app.offline ? "Offline: showing saved data" : app.week ? ago(app.week.age_minutes) : "");
+  const dotLabel = $derived(dot === "bad" ? "needs attention" : dot === "warn" ? "delayed" : "all good");
+  const today = () => new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const caption = $derived(app.offline ? "Offline: showing saved data" : app.tab === "today" ? today() : app.tab === "schedule" && app.week ? ago(app.week.age_minutes) : "");
 
   const inviteCode = $derived.by(() => location.hash.match(/^#\/invite\/([\w-]+)/)?.[1] ?? null);
   const initial = $derived((app.me?.name ?? "?").slice(0, 1).toUpperCase());
@@ -59,13 +61,13 @@
 <div id="app">
   <header>
     <div>
-      <h1>{titles[app.tab]}</h1>
-      <div class={["cap", (app.offline || app.week?.stale) && "stale"]}>{caption}</div>
+      <h1>{TAB_LABELS[app.tab]}</h1>
+      <div class={["cap", (app.offline || (app.tab === "schedule" && app.week?.stale)) && "stale"]}>{caption}</div>
     </div>
     <div class="hbtns">
     <button class="avatar help" aria-label="Help for this screen" onclick={() => (help = true)}>?</button>
-    <button class="avatar" aria-label="Profile and status" onclick={() => (profile = true)}>
-      {initial}<span class="dot {dot}" aria-hidden="true"></span>
+    <button class="avatar" aria-label="Profile and status: {dotLabel}" onclick={() => (profile = true)}>
+      {initial}{#if dot}<span class="dot {dot}" aria-hidden="true">!</span>{/if}
     </button>
     </div>
   </header>
@@ -75,19 +77,20 @@
   </div>
   <main {@attach pullToRefresh({ onrefresh: () => app.pullRefresh(), onpull: (px, busy) => (pull = { px, busy }) })}>
     <Banners />
-    {#if app.tab === "t"}<Today />{:else if app.tab === "w"}<Week />{:else if app.tab === "c"}<Classes />{:else}<Wod />{/if}
+    {#if app.tab === "today"}<Today />{:else if app.tab === "schedule"}<Schedule />{:else}<Wod />{/if}
   </main>
 
   <nav aria-label="Main">
     {#each tabs as t}
       <button class={[app.tab === t.k && "on"]} aria-current={app.tab === t.k ? "page" : undefined} onclick={() => (app.tab = t.k)}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
-        {t.label}
+        {TAB_LABELS[t.k]}
       </button>
     {/each}
   </nav>
 
   {#if help}<Help tab={app.tab} onclose={() => (help = false)} />{/if}
+  {#if app.awayOpen}<Away onclose={() => (app.awayOpen = false)} />{/if}
   {#if profile}<Profile onclose={() => (profile = false)} />{/if}
   <div class={["toast", app.toastText && "on"]} role="status" aria-live="polite" aria-atomic="true">{app.toastText}</div>
 </div>

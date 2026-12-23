@@ -11,7 +11,7 @@
 
   function finish(toClasses: boolean) {
     app.finishSetup();
-    if (toClasses) app.tab = "c";
+    if (toClasses) { app.scheduleView = "wk"; app.openPicker = true; app.tab = "schedule"; }
   }
 </script>
 
@@ -26,7 +26,7 @@
     <button class="btn g" onclick={() => app.signOut()}>Sign out</button>
   {:else if at === 2}
     <h1>What’s your level?</h1>
-    <p class="s">Workouts show the loads for your level. You can change it any time.</p>
+    <p class="s">Workouts show the loads for your level. Rx is the workout as written; the others are scaled. You can change it any time.</p>
     <div class="chips" role="group" aria-label="Level">
       {#each LEVELS as l (l)}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
     </div>
@@ -35,11 +35,11 @@
     <button class="btn" onclick={() => (step = 3)}>Continue</button>
   {:else}
     <h1>Pick your classes</h1>
-    <p class="s">A rule is a class you want every week.</p>
+    <p class="s">A weekly class is one you want booked every week.</p>
     <ol class="how">
-      <li>Open My classes, choose a day and tap a class time.</li>
+      <li>Choose a day and tap a class.</li>
       <li>The app books it for you as soon as Deciplus opens it.</li>
-      <li>This week shows what’s booked, and what’s coming.</li>
+      <li>Schedule shows what’s booked, and what’s coming.</li>
     </ol>
     <button class="btn" onclick={() => finish(true)}>Pick my classes</button>
     <button class="btn g" onclick={() => finish(false)}>Skip for now</button>

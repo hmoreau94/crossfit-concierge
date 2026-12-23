@@ -1,6 +1,6 @@
 /* Copied from docs/mockup/index.html: the mock-up is the visual spec. */
-:root{--bg:#eef1f8;--bg2:#dfe7f7;--card:#fff;--ink:#17181c;--mut:#5c6173;--line:#e6e9f1;--acc:#3b5bdb;--accbg:#e4eafc;--onacc:#fff;--dark:#17181c;--ondark:#fff;--ok:#157a47;--okbg:#e3f5ea;--warn:#8a4f00;--warnbg:#fdf0d8;--bad:#b42318;--badbg:#fdecea;--info:#3b5bdb;--infobg:#e4eafc;--grey:#5b6070;--greybg:#eceef4;--sh:0 1px 2px #1b24400d,0 6px 20px #1b24400a;--dot-warn:#b45309}
-@media(prefers-color-scheme:dark){:root{--bg:#0d0e12;--bg2:#141a2c;--card:#181a20;--ink:#f1f2f6;--mut:#9aa0b0;--line:#272a33;--acc:#9db0ff;--accbg:#20274a;--onacc:#10163a;--dark:#f1f2f6;--ondark:#14151a;--ok:#5bd593;--okbg:#14291f;--warn:#f0b35a;--warnbg:#2c2212;--bad:#ff8f85;--badbg:#33171a;--info:#a5b4ff;--infobg:#20274a;--grey:#a3a9b8;--greybg:#23262e;--sh:none;--dot-warn:#f0b35a}}
+:root{--bg:#eef1f8;--bg2:#dfe7f7;--card:#fff;--ink:#17181c;--mut:#5c6173;--line:#e6e9f1;--acc:#3b5bdb;--accbg:#e4eafc;--onacc:#fff;--dark:#17181c;--ondark:#fff;--ok:#157a47;--okbg:#e3f5ea;--warn:#8a4f00;--warnbg:#fdf0d8;--bad:#b42318;--badbg:#fdecea;--info:#3b5bdb;--infobg:#e4eafc;--grey:#5b6070;--greybg:#eceef4;--sh:0 1px 2px #1b24400d,0 6px 20px #1b24400a;--dot-warn:#b45309;--dot-bad:#d92d20;--onwarn:#fff;--onbad:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0e12;--bg2:#141a2c;--card:#181a20;--ink:#f1f2f6;--mut:#9aa0b0;--line:#272a33;--acc:#9db0ff;--accbg:#20274a;--onacc:#10163a;--dark:#f1f2f6;--ondark:#14151a;--ok:#5bd593;--okbg:#14291f;--warn:#f0b35a;--warnbg:#2c2212;--bad:#ff8f85;--badbg:#33171a;--info:#a5b4ff;--infobg:#20274a;--grey:#a3a9b8;--greybg:#23262e;--sh:none;--dot-warn:#f0b35a;--dot-bad:#ff8f85;--onwarn:#241600;--onbad:#2a0a07}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit}
@@ -9,7 +9,7 @@ header{padding:calc(14px + env(safe-area-inset-top)) 20px 6px;display:flex;align
 h1{font-size:32px;margin:0;letter-spacing:-.035em;font-weight:700;line-height:1.1}
 .cap{font-size:13px;color:var(--mut);margin-top:2px}.cap.stale{color:var(--warn)}
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;font-weight:650;border:0;box-shadow:var(--sh);position:relative;cursor:pointer}
-.dot{position:absolute;right:0;top:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);background:var(--ok)}.dot.warn{background:var(--dot-warn)}.dot.bad{background:#d92d20}
+.dot{position:absolute;right:-3px;top:-3px;width:18px;height:18px;border-radius:50%;border:2px solid var(--bg);display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1}.dot.warn{background:var(--dot-warn);color:var(--onwarn)}.dot.bad{background:var(--dot-bad);color:var(--onbad)}
 main{flex:1;overflow:auto;padding:8px 16px 110px;-webkit-overflow-scrolling:touch}
 #app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 70%);pointer-events:none;z-index:2}
 nav{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;background:var(--card);border-radius:28px;padding:6px;box-shadow:0 8px 30px #1b244026;z-index:3}
@@ -239,3 +239,26 @@ h2[tabindex="-1"]:focus{outline:none}
 
 .d .mk{display:block;width:12px;height:12px;margin:2px auto 0;color:var(--mut)}.d.on .mk{color:var(--ondark)}
 .posted{margin-top:8px}.posted summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
+
+/* Three tabs: Schedule segments, workout controls, picker, profile sections */
+.seg.main{position:sticky;top:-8px;z-index:1;margin:0 0 10px}.seg.main button{min-height:44px;font-size:15px}
+.wc{margin:2px 0 6px}.wc-top{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 4px 0 6px}
+.wc-t{font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}.wc .seg.sm{margin:0}
+.sheet .wc .chips{flex-wrap:wrap}
+.cnt{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 0;font-size:14px;color:var(--mut)}.cnt b{color:var(--ink);font-variant-numeric:tabular-nums}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;border:0;background:none;color:var(--acc);font-weight:600;padding:0 6px 0 0;cursor:pointer}
+.opt .added{font-size:13px;font-weight:650;color:var(--acc)}
+.opt:not(.on) .plus{width:28px;height:28px;border-radius:50%;border:2px solid color-mix(in srgb,var(--mut) 60%,transparent);display:grid;place-items:center;color:var(--mut);font-size:18px;line-height:1;flex:none}
+.dayh{font-size:20px;margin:14px 6px 4px;letter-spacing:-.02em}
+.d .mk.hollow{width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;margin-top:5px}
+.d .tdy{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--acc)}.d.on .tdy{background:var(--ondark)}
+.sheet-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sheet-h .done{border:0;background:none;color:var(--acc);font-weight:650;font-size:16px;min-height:44px;padding:0 4px;cursor:pointer}
+.lbl.sec{margin:20px 6px 4px}
+.card details summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
+.legend{list-style:none;margin:0 0 8px;padding:0;font-size:14px;color:var(--mut)}.legend li{padding:4px 0}
+.banner .act{min-height:44px}
+.row.btnrow{width:100%;border:0;background:none;text-align:left;padding:0;cursor:pointer}
+
+/* Upcoming rows: at very large text the status pill drops under the class instead of covering it */
+.row.up{flex-wrap:wrap}.row.up .grow{min-width:8em;flex:1 1 8em}.row.up .pill{margin-left:auto}

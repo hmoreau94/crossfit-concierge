@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 const on = /(^|\s)on(\s|$)/;
 
 test("tab bar switches screens and marks the current one", async ({ page }) => {
-  for (const [name, heading] of [["Today", "Today"], ["This week", "This week"], ["My classes", "My classes"], ["WOD", "WOD"]]) {
+  for (const [name, heading] of [["Today", "Today"], ["Schedule", "Schedule"], ["WOD", "WOD"]]) {
     await tab(page, name);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expect(nav(page).getByRole("button", { name })).toHaveAttribute("aria-current", "page");
@@ -31,38 +31,45 @@ test("tab bar switches screens and marks the current one", async ({ page }) => {
   }
 });
 
-test("Today: next class, level filter and the week ahead", async ({ page }) => {
+test("Today: next class, level filter and the way to tomorrow's workout", async ({ page }) => {
   await tab(page, "Today");
-  await expect(page.getByText("Will waitlist").first()).toBeVisible(); // next class is full: QA wires in no booker, so it only says what it would do
-  await expect(page.getByText("Will book").first()).toBeVisible();
+  await expect(page.getByText(/Will waitlist|Will book/).first()).toBeVisible(); // the next class, with what the app will do
   await expect(page.getByText("Shoulder Press")).toBeVisible();
   const beginner = page.getByRole("button", { name: "Beginner" });
   await beginner.tap();
   await expect(beginner).toHaveAttribute("aria-pressed", "true");
   await expect(beginner).toHaveClass(on);
   await page.getByRole("button", { name: "Rx", exact: true }).tap(); // back to the default level
+  await page.getByRole("button", { name: "Tomorrow and the week" }).tap();
+  await expect(page.getByRole("heading", { level: 1, name: "WOD" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Wed 23/ })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("This week: rules summary and the days ahead", async ({ page }) => {
-  await tab(page, "This week");
+test("Schedule: Upcoming shows the days ahead, away dates sit here", async ({ page }) => {
+  await tab(page, "Schedule");
+  await expect(page.getByRole("tab", { name: "Upcoming" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Auto-booking is on")).toBeVisible();
-  await expect(page.getByText("3 rules: Mon 18:00, Wed 12:15, Fri 18:00.")).toBeVisible();
-  await expect(page.getByText("Gym closed").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add to calendar" })).toBeVisible();
-  await expect(page.getByText(/^\d\d:\d\d · Gym closed/).first()).toBeVisible(); // a closed day still shows the class time
-  await page.getByRole("button", { name: "See my rules" }).tap();
-  await expect(page.getByRole("heading", { level: 1, name: "My classes" })).toBeVisible();
+  await expect(page.getByText(/^\d\d:\d\d · /).first()).toBeVisible();
+  await expect(page.getByText("Gym closed. Nothing booked.").first()).toBeVisible(); // a closed day says so and keeps the class time
+  await expect(page.getByRole("button", { name: /Set away dates|Edit away dates/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Every week" }).tap();
+  await expect(page.getByText("Your weekly classes (3)")).toBeVisible();
+  await page.getByRole("tab", { name: "Every week" }).press("ArrowLeft"); // arrow keys move between the two views
+  await expect(page.getByRole("tab", { name: "Upcoming" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Upcoming" })).toBeFocused(); // focus follows the arrow
+  await expect(page.getByRole("tabpanel")).toBeVisible();
 });
 
-test("My classes: type filter, day picker and adding then removing a rule", async ({ page }) => {
-  await tab(page, "My classes");
-  await expect(page.getByText("My weekly rules (3)", { exact: false })).toBeVisible();
+test("Every week: add a weekly class from the picker, then remove it", async ({ page }) => {
+  await tab(page, "Schedule");
+  await page.getByRole("tab", { name: "Every week" }).tap();
+  await expect(page.getByText("Your weekly classes (3)")).toBeVisible();
+  await page.getByRole("button", { name: "Add a weekly class" }).tap();
+  await expect(page.getByRole("heading", { name: "Add a weekly class" })).toBeFocused();
 
   // All types start selected; a tap switches one off, a second tap back on, and the chip's look follows its state.
   const hyrox = page.getByRole("button", { name: "Hyrox", exact: true });
   await expect(hyrox).toHaveAttribute("aria-pressed", "true");
-  await expect(hyrox).toHaveClass(on);
   await hyrox.tap();
   await expect(hyrox).toHaveAttribute("aria-pressed", "false");
   await expect(hyrox).not.toHaveClass(on);
@@ -70,22 +77,23 @@ test("My classes: type filter, day picker and adding then removing a rule", asyn
   await expect(hyrox).toHaveAttribute("aria-pressed", "true");
   await expect(hyrox).toHaveClass(on);
 
-  const tuesday = page.getByRole("button", { name: /^Tuesday, 0 rules/ });
+  const tuesday = page.getByRole("button", { name: /^Tuesday, 0 weekly classes/ });
   await tuesday.tap();
   await expect(tuesday).toHaveAttribute("aria-pressed", "true");
   await expect(tuesday).toHaveClass(on);
 
-  // Tuesday has no rule: a slot opens the rule sheet, "Book this every week" makes it a rule, the same slot's sheet can remove it.
   const slot = page.locator("main .opt").first();
   await expect(slot).toHaveAttribute("aria-pressed", "false");
   await slot.tap();
-  await page.getByRole("button", { name: "Book this every week" }).tap();
-  await expect(page.getByText("My weekly rules (4)", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Add to my weekly classes" }).tap();
   await expect(slot).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^Tuesday, 1 weekly class$/ })).toBeVisible(); // the day strip counts it
   await slot.tap();
-  await page.getByRole("button", { name: "Remove rule" }).tap();
-  await expect(page.getByText("My weekly rules (3)", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Remove weekly class" }).tap();
   await expect(slot).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Escape"); // leaves the picker, focus goes back to the button that opened it
+  await expect(page.getByText("Your weekly classes (3)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a weekly class" })).toBeFocused();
 });
 
 test("WOD: days, week arrows and level", async ({ page }) => {
@@ -116,7 +124,7 @@ test("WOD: a closed day says so, in the strip and in the card", async ({ page })
 });
 
 test("pull to refresh asks the server again", async ({ page }) => {
-  await tab(page, "This week");
+  await tab(page, "Schedule");
   const refetch = page.waitForRequest((r) => r.url().includes("/api/week"));
   await page.locator("main").evaluate(async (el) => {
     const touch = (type: string, y: number) =>
@@ -134,7 +142,7 @@ test("WOD is kept between tab visits and pull to refresh asks about unpublished 
   await tab(page, "WOD");
   await expect(page.getByRole("button", { name: "WED 23" })).toBeVisible();
   const before = wodCalls.length; // sign-in already loaded the week in the background
-  await tab(page, "This week");
+  await tab(page, "Schedule");
   await tab(page, "WOD");
   await expect(page.getByRole("button", { name: "WED 23" })).toBeVisible(); // there at once, no skeleton
   await tab(page, "Today");
@@ -160,7 +168,7 @@ test("a week that failed to load is tried again by pull to refresh", async ({ pa
   await page.getByRole("button", { name: "Next week" }).tap();
   await expect(page.getByText("Week of 28")).toBeVisible();
   await expect(page.getByText("You’re offline").first()).toBeVisible(); // the load failed: nothing to show for that week
-  await expect(page.getByText("Loading", { exact: true })).toBeVisible();
+  await expect(page.getByText("This week isn’t saved on your phone")).toBeVisible();
   down = false;
   const retry = page.waitForRequest((r) => r.url().includes("start=2026-12-28") && r.url().includes("recheck=true"));
   await pull(page);

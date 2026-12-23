@@ -37,11 +37,11 @@ def _out(r: sqlite3.Row) -> RuleOut:
 
 def _dup() -> ApiError:
     return ApiError(409, "duplicate", "You already have this class",
-                    "A rule for this day, time and class type already exists. Edit it instead.")
+                    "A weekly class for this day, time and class type already exists. Edit it instead.")
 
 
 def _not_found() -> ApiError:
-    return ApiError(404, "not_found", "Rule not found", "That rule doesn’t exist any more. Refresh and try again.")
+    return ApiError(404, "not_found", "Weekly class not found", "That weekly class doesn’t exist any more. Refresh and try again.")
 
 
 @router.get("/rules", response_model=list[RuleOut])

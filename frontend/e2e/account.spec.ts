@@ -14,8 +14,11 @@ test("admin sees the members list in Profile, and can sign out", async ({ page }
   await signIn(page);
   await page.getByRole("button", { name: "Profile and status" }).tap();
   const sheet = page.locator(".sheet");
+  await sheet.getByRole("button", { name: /Members and invites/ }).tap();
+  await expect(sheet.getByRole("heading", { name: "Members and invites" })).toBeFocused(); // focus moves to the new view
   await expect(sheet.getByText("qa-member@example.test")).toBeVisible();
   await expect(sheet.getByText("qa-invited@example.test")).toBeVisible();
+  await sheet.getByRole("button", { name: "Back" }).tap();
   await sheet.getByRole("button", { name: "Sign out" }).tap();
   await expect(page.getByLabel("Email")).toBeVisible();
   await noSheetNoInert(page);
@@ -45,7 +48,8 @@ test("Profile: level can be changed and the calendar link is there", async ({ pa
   expect(fits).toBe(true);
   await sheet.getByRole("button", { name: "Rx", exact: true }).tap(); // back to the default
   expect(await page.evaluate(() => localStorage.getItem("level"))).toBe("Rx");
-  await expect(sheet.getByRole("button", { name: "Add", exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: /Add to calendar/ }).tap();
+  await expect(sheet.getByRole("button", { name: "Add to calendar", exact: true })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Copy link" })).toBeVisible();
 });
 

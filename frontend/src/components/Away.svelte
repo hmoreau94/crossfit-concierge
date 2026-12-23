@@ -137,7 +137,7 @@
     <button class="btn" disabled={!ok || busy || app.offline} onclick={save}>{busy ? "Checking…" : "Save"}</button>
     {#if existing}
       <button class="btn del" disabled={busy || app.offline} onclick={remove}>{started ? "End away period now" : "Remove away dates"}</button>
-      {#if started}<div class="s" style="margin-top:8px">Ending it now books the classes your rules ask for, as soon as they are open.</div>{/if}
+      {#if started}<div class="s" style="margin-top:8px">Ending it now books your weekly classes, as soon as they are open.</div>{/if}
     {/if}
     <button class="btn g" onclick={onclose}>Cancel</button>
   {:else if step === "confirm"}

@@ -25,7 +25,7 @@ test.describe("Away dates", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-22T09:00:00+01:00"));  // the file-level hook already signed in
     await page.reload();
-    await tab(page, "This week");
+    await tab(page, "Schedule");
   });
 
   test("dates: today by default, both days stated included, last day required", async ({ page }) => {
@@ -96,11 +96,12 @@ test.describe("Away dates", () => {
   });
 });
 
-test("Rule sheet on My classes: buttons take taps, Cancel closes", async ({ page }) => {
-  await tab(page, "My classes");
+test("Class sheet on Every week: buttons take taps, Cancel closes", async ({ page }) => {
+  await tab(page, "Schedule");
+  await page.getByRole("tab", { name: "Every week" }).tap();
   await page.getByRole("button", { name: /18:00/ }).first().tap();
   await expect(page.locator(".sheet")).toBeVisible();
-  for (const name of ["Save changes", "Remove rule", "Cancel"]) await expect(page.getByRole("button", { name })).toBeVisible();
+  for (const name of ["Save changes", "Remove weekly class", "Cancel"]) await expect(page.getByRole("button", { name })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).tap();
   await noSheetNoInert(page);
 });
