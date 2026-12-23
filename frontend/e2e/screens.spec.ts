@@ -116,10 +116,11 @@ test("WOD: days, week arrows and level", async ({ page }) => {
   await page.getByRole("button", { name: "Rx", exact: true }).tap();
 });
 
-test("WOD: a closed day says so, in the strip and in the card", async ({ page }) => {
+test("WOD: a closed day says so, and still shows the workout the gym posted", async ({ page }) => {
   await tab(page, "WOD");
   await page.getByRole("button", { name: /Fri 25, gym closed/i }).tap();
-  await expect(page.getByRole("heading", { name: "Gym closed" })).toBeVisible();
+  await expect(page.getByText("Gym closed", { exact: true })).toBeVisible();
+  await expect(page.locator("section.board").first()).toBeVisible(); // the posted programme is shown, not hidden behind a toggle
   await expect(page.getByText("Not published")).toHaveCount(0);
 });
 
