@@ -42,7 +42,11 @@ Run the same checks locally before pushing.
 - Never push to `main`. Always: branch, commit, push, PR.
 - Use the `git` CLI to push and `gh` to open PRs (`gh pr create`). The GitHub MCP connector has no write access here (403 "Resource not accessible by integration"): never use it to push or create PRs.
 - Watch checks with `gh pr checks --watch`.
-- Merge only after the user says so: `gh pr merge --squash --delete-branch`. History is squash-merged, one commit per PR, title ending with the PR number.
+- Before asking the user to merge, run a review and a QA on the PR, every time, and report both results in the same message:
+  - **Code review**: read the full diff (`gh pr diff`) as a reviewer would, or hand it to a separate review agent with the diff and the task. Look for regressions, CSS class or name collisions, missed edge cases, leftover debug code and missing tests. Fix what it finds on the branch and say what you changed.
+  - **QA**: run `pytest -q`, `npm run check` and `npm run build`. For any UI change, render the affected screens (`prototype` skill, real data where possible) and check them on every screen the changed CSS can reach, not just the one you edited. Say plainly what you could not check, such as a real phone.
+  - Never skip these because the change is small. A shared CSS class name broke My classes in #17 for exactly that reason.
+- Merge only after the review and QA above are done and the user says so: `gh pr merge --squash --delete-branch`. History is squash-merged, one commit per PR, title ending with the PR number.
 - Use a separate branch or worktree if the main checkout has someone else's uncommitted work; don't touch files outside your task.
 
 ## Commit and PR titles
