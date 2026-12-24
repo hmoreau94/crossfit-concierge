@@ -163,6 +163,13 @@ class Store {
     else if (this.me === undefined) await this.start();
   }
 
+  /** First visit: what loaded before the service worker took over was not saved on the phone. Ask again, workouts included. */
+  async saveForOffline() {
+    this.wodBusy.clear();
+    for (const w of Object.values(this.wodWeeks)) w.at = 0;
+    await this.resume();
+  }
+
   /** Screen state belongs to the session: the next person starts on Today with nothing open. */
   resetUi() { this.tab = "today"; this.scheduleView = "up"; this.awayOpen = false; this.openPicker = false; }
 
