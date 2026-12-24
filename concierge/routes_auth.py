@@ -191,7 +191,7 @@ def set_deciplus(body: DeciplusIn, s=Depends(svc), user=Depends(current_user)):
         # Phones tend to fill in the password saved for this app instead of the Deciplus one: say so when that is what happened.
         same = auth.verify_password(body.password, user["password_hash"])
         log.warning("user %s: Deciplus login refused; password typed is this app's own: %s", user["id"], "yes" if same else "no")
-        raise ApiError(422, "deciplus_refused", "Deciplus refused this login", "Check your email and password on the Deciplus site, then try again.", "password")
+        raise ApiError(422, "deciplus_refused", "Deciplus refused this login", "Check that it works on the gym’s Deciplus site (link above). The Deciplus phone app can have a different password.", "password")
     except DeciplusRateLimited:
         raise ApiError(503, "retry", "Deciplus is busy", "Wait a minute and try again.")
     except DeciplusError as e:

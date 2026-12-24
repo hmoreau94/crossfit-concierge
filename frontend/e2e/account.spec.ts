@@ -134,6 +134,7 @@ test("the installed app skips the Home Screen step and hides its guide", async (
   await page.getByLabel("Password").fill(MEMBER.password);
   await page.locator("form").getByRole("button", { name: "Sign in" }).tap();
   await expect(page.getByText("Step 1 of 3 · Connect Deciplus")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Test my login on the gym’s site" })).toHaveAttribute("href", "https://member-app.deciplus.pro/cfmontpellier/signin");
   await page.getByRole("button", { name: "Sign out" }).tap();
   await signIn(page);
   await page.getByRole("button", { name: "Profile and status" }).tap();
