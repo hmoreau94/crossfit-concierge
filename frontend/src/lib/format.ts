@@ -48,6 +48,8 @@ export function fmtDay(iso: string, year = false): string {
   return `${DAY_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()}\u00a0${MONTHS[d.getMonth()]}${year ? " " + d.getFullYear() : ""}`;
 }
 
+export const monthName = (iso: string) => parseDay(iso).toLocaleDateString("en-GB", { month: "long" });
+
 /** "21 – 27 Dec", or "28 Dec – 3 Jan" over two months. */
 export function fmtWeek(first: string, last: string): string {
   const [a, b] = [first, last].map((d) => fmtDay(d).slice(4));

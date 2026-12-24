@@ -64,7 +64,7 @@
       <div class="banner warn" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg><div><b>Can’t refresh the workout</b>Showing the saved copy.</div></div>
     {/if}
   {:else}
-    <div class="wkh"><h2 class="dayh">{fmtWeek(start, addDays(start, 6))}</h2>{#if canShare}<button class="share" onclick={() => shareWeek(start, data!.days)}><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5v9.5h14V11h-1"/></svg>Share week</button>{/if}</div>
+    <div class="wkh"><h2 class="dayh">{fmtWeek(start, addDays(start, 6))}</h2>{#if canShare}<button class="share" onclick={() => shareWeek(data!.days)}><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5v9.5h14V11h-1"/></svg>Share week</button>{/if}</div>
     {#if data?.days.some((d) => d.stale)}
       <div class="banner warn" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg><div><b>Can’t refresh every workout</b>Showing saved copies.</div></div>
     {/if}
