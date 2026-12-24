@@ -48,7 +48,7 @@ export const api = {
   session: () => call<Me | { authenticated: false }>("GET", "/api/session"),
   login: (email: string, password: string) => call<Me>("POST", "/api/login", { email, password }),
   logout: () => call<void>("POST", "/api/logout"),
-  invite: (code: string) => call<{ email: string | null; name: string | null }>("GET", "/api/invites/" + code),
+  invite: (code: string) => call<{ email: string | null; name: string | null; reset: boolean }>("GET", "/api/invites/" + code),
   accept: (code: string, b: { name: string; password: string; email?: string }) => call<Me>("POST", `/api/invites/${code}/accept`, b),
   setDeciplus: (email: string, password: string) => call<Me>("POST", "/api/me/deciplus", { email, password }),
   forgetDeciplus: () => call<void>("DELETE", "/api/me/deciplus"),
@@ -56,6 +56,7 @@ export const api = {
   admin: () => call<Admin>("GET", "/api/admin/users"),
   newInvite: (email: string) => call<{ url: string; code: string; email: string }>("POST", "/api/admin/invites", { email }),
   revokeInvite: (code: string) => call<void>("DELETE", "/api/admin/invites/" + code),
+  resetLink: (id: number) => call<{ url: string }>("POST", `/api/admin/users/${id}/reset`),
   removeUser: (id: number) => call<void>("DELETE", "/api/admin/users/" + id),
   calendar: () => call<{ url: string }>("GET", "/api/calendar"),
 };

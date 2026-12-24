@@ -258,3 +258,48 @@ def test_a_refused_accept_leaves_the_invite_usable(services, client, anon):
     body = {"email": client_email, "name": "Dup", "password": "a long enough password"}
     assert anon.post(f"/api/invites/{code}/accept", json=body).status_code == 409
     assert services.db.execute("SELECT used FROM invites WHERE code = ?", (code,)).fetchone()[0] == 0
+
+
+def test_a_reset_link_changes_only_the_password(services, client):
+    friend, _, _ = invite_and_join(services, client)
+    friend.post("/api/rules", json={"weekday": 1, "time": "07:00", "type": "CrossFit"})
+    friend.post("/api/me/deciplus", json={"email": "f@deciplus.test", "password": "s3cret-pass!"})
+    fid = friend.get("/api/session").json()["id"]
+    assert friend.post(f"/api/admin/users/{fid}/reset").status_code == 403  # admins only
+    first = client.post(f"/api/admin/users/{fid}/reset").json()["url"].split("/#/reset/")[1]
+    code = client.post(f"/api/admin/users/{fid}/reset").json()["url"].split("/#/reset/")[1]
+    assert client.get("/api/admin/users").json()["invites"] == []  # not shown as someone who has yet to join
+    assert friend.get("/api/rules").status_code == 200  # nothing changes until the link is used
+
+    from fastapi.testclient import TestClient
+    from concierge.main import create_app
+    phone = TestClient(create_app(services))
+    assert phone.get(f"/api/invites/{first}").status_code == 404  # a newer link replaces it
+    assert phone.get(f"/api/invites/{code}").json() == {"email": "friend@example.test", "name": "Friend", "is_admin": False, "reset": True}
+    body = {"name": "Mallory", "email": "other@example.test", "password": "a brand new passphrase"}
+    me = phone.post(f"/api/invites/{code}/accept", json=body).json()
+    assert (me["id"], me["name"], me["email"], me["is_admin"], me["has_deciplus"]) == (fid, "Friend", "friend@example.test", False, True)
+    assert len(phone.get("/api/rules").json()) == 1
+    assert friend.get("/api/rules").status_code == 401  # their other devices are signed out
+    assert phone.post(f"/api/invites/{code}/accept", json=body).status_code == 404  # works once
+    login = lambda pw: phone.post("/api/login", json={"email": "friend@example.test", "password": pw}).status_code
+    assert login(PW) == 401 and login("a brand new passphrase") == 200
+
+
+def test_resetting_an_admin_keeps_them_admin(services, client):
+    code = client.post("/api/admin/users/1/reset").json()["url"].split("/#/reset/")[1]
+    assert client.post(f"/api/invites/{code}/accept", json={"name": "x", "password": "a brand new passphrase"}).json()["is_admin"] is True
+
+
+def test_a_reset_link_dies_with_the_member_or_a_password_change(services, client):
+    friend, _, _ = invite_and_join(services, client)
+    fid = friend.get("/api/session").json()["id"]
+    link = lambda: client.post(f"/api/admin/users/{fid}/reset").json()["url"].split("/#/reset/")[1]
+    code = link()
+    assert friend.post("/api/me/password", json={"current": PW, "new": "a brand new passphrase"}).status_code == 204
+    assert client.get(f"/api/invites/{code}").status_code == 404
+    code = link()
+    client.delete(f"/api/admin/users/{fid}")
+    _, joined, _ = invite_and_join(services, client, email="next@example.test", name="Next")  # may get the same id
+    assert joined.status_code == 200 and client.get(f"/api/invites/{code}").status_code == 404
+    assert client.post("/api/admin/users/999/reset").status_code == 404

@@ -1,5 +1,6 @@
 // The week's workouts as one message for the share sheet.
 import { app } from "./state.svelte";
+import { shareText } from "./share";
 import { DAY_FULL, DAY_SHORT, dayNum, monthName } from "./format";
 import type { WodDay } from "./types";
 import { text, title, type Units } from "./wodparse";
@@ -26,13 +27,5 @@ function weekText(days: WodDay[], level: string, u: Units): string {
   return `WOD prog for ${from} to ${on(last)} of ${month} (${level})\n\n${days.map(day).join("\n\n-------------\n\n")}`;
 }
 
-export async function shareWeek(week: WodDay[]) {
-  const message = weekText(week, app.level, app.units);
-  try {
-    if (navigator.share) return await navigator.share({ text: message });
-    await navigator.clipboard.writeText(message);
-    app.toast("Week copied.");
-  } catch (e) {
-    if ((e as Error).name !== "AbortError") app.toast("Could not share the week. Try again."); // AbortError: closed by the member
-  }
-}
+export const shareWeek = (week: WodDay[]) =>
+  shareText(weekText(week, app.level, app.units), "Week copied.", "Could not share the week. Try again.");

@@ -1,13 +1,20 @@
 <script lang="ts">
   import Connect from "./Connect.svelte";
+  import HomeScreen from "./HomeScreen.svelte";
   import UnitsPicker from "./UnitsPicker.svelte";
   import { app } from "../lib/state.svelte";
   import { LEVELS } from "../lib/levels";
+  import { installed, phone } from "../lib/install";
 
-  const NAMES = ["Connect Deciplus", "Your level", "Your first class"];
+  // In a phone's browser, the Home Screen comes first: on iPhone the installed app does not share the browser's sign-in
+  // or settings, so the rest of the setup is best done there. The other steps keep their numbers, 1 to 3.
+  const home = !!phone && !installed();
+  const NAMES = [...(home ? ["Add to your Home Screen"] : []), "Connect Deciplus", "Your level", "Your first class"];
+  let homeDone = $state(!home);
   let step = $state<2 | 3>(2);
   // Not connected yet: always the first step. Afterwards the person moves on by hand.
-  const at = $derived(app.me?.has_deciplus ? step : 1);
+  const at = $derived(!homeDone ? 0 : app.me?.has_deciplus ? step : 1);
+  const pos = $derived(home ? at : at - 1);
 
   function finish(toClasses: boolean) {
     app.finishSetup();
@@ -17,11 +24,16 @@
 
 <div id="app" class="auth setup">
   <ol class="steps" aria-label="Setup progress">
-    {#each NAMES as n, i (n)}<li class={[i + 1 < at && "done", i + 1 === at && "now"]} aria-current={i + 1 === at ? "step" : undefined}><span class="sr">{n}</span></li>{/each}
+    {#each NAMES as n, i (n)}<li class={[i < pos && "done", i === pos && "now"]} aria-current={i === pos ? "step" : undefined}><span class="sr">{n}</span></li>{/each}
   </ol>
-  <p class="s" aria-live="polite">Step {at} of 3 · {NAMES[at - 1]}</p>
+  <p class="s" aria-live="polite">Step {pos + 1} of {NAMES.length} · {NAMES[pos]}</p>
 
-  {#if at === 1}
+  {#if at === 0}
+    <h1>Add to your Home Screen</h1>
+    <p class="s">Your account is ready. Add the app now, then finish the setup from its icon.</p>
+    <HomeScreen />
+    <button class="btn g" onclick={() => (homeDone = true)}>Continue in the browser</button>
+  {:else if at === 1}
     <Connect />
     <button class="btn g" onclick={() => app.signOut()}>Sign out</button>
   {:else if at === 2}
