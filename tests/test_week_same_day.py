@@ -43,5 +43,17 @@ def test_overlapping_classes_are_never_both_booked():
     assert got([EVENING, hyrox], [cls(1, "18:00"), cls(2, "18:30", "registered", 19)]) == [(1, "skipped", "conflict"), (2, "booked", None)]
 
 
+def test_a_class_under_way_still_excludes_the_one_it_overlaps():
+    now = datetime(2026, 12, 29, 18, 5, tzinfo=ZoneInfo("Europe/Paris"))  # the 18:00 is no longer listed
+    rules = [EVENING, Rule(1, "18:30", "Hyrox"), Rule(1, "20:15", "CrossFit")]
+    assert got(rules, [cls(2, "18:30", activity_id=19), cls(3, "20:15")], now) == [
+        (None, "past", "past"), (2, "skipped", "conflict"), (3, "would_book", None)]
+
+
+def test_both_classes_are_done_once_the_day_is_over():
+    now = datetime(2026, 12, 29, 21, 0, tzinfo=ZoneInfo("Europe/Paris"))
+    assert [(e.rule.time, e.status) for e in day_entries(DAY, [MORNING, EVENING], [], None, now)] == [("07:00", "past"), ("18:00", "past")]
+
+
 def test_back_to_back_classes_do_not_overlap():
     assert got([EVENING, Rule(1, "19:00", "Hyrox")], [cls(1, "18:00"), cls(2, "19:00", activity_id=19)]) == [(1, "would_book", None), (2, "would_book", None)]

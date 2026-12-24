@@ -3,7 +3,7 @@
 Pure functions over data (no I/O) so the route and the scheduler share one decision.
 """
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from . import settings
 from .away import Away
@@ -70,8 +70,8 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], away: Awa
     return sorted(out + extra, key=lambda e: e.rule.time if e.rule else e.session.start.strftime("%H:%M"))
 
 
-def _overlap(a: Session, b: Session) -> bool:
-    return a.start < b.start + timedelta(seconds=b.duration) and b.start < a.start + timedelta(seconds=a.duration)
+def _span(s: Session) -> tuple[datetime, datetime]:
+    return s.start, s.start + timedelta(seconds=s.duration)
 
 
 def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: Away | None, now: datetime | None,
@@ -85,7 +85,7 @@ def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: A
         if now and day == now.date():
             over = [r for r in day_rules if r.time <= now.strftime("%H:%M")]
             if over:
-                return [Entry(day, PAST, r, reason="past", note="Already took place today.") for r in over[:1]]
+                return [Entry(day, PAST, r, reason="past", note="Already took place today.") for r in over]
         return [Entry(day, CLOSED, r, reason="gym_closed", note="Gym closed. Nothing booked.") for r in day_rules[:1]]
     if away and away.covers(day):  # first and last day included
         # A class the member chose to keep is still theirs: show it, so the week does not hide a real booking.
@@ -99,12 +99,13 @@ def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: A
     out = []
     todays = [s for s in sessions if s.start.date() == day]
     # Every weekly class is booked, even two on the same day, unless they overlap: then the one already held wins, or the earlier.
-    # shortcut: a class that has started is no longer listed, so it stops excluding the ones it overlaps; use the bookings log if that matters.
-    busy = [s for r in day_rules for s in todays if s.status in HELD_STATUSES and matches(r, s)]
+    busy = [_span(s) for r in day_rules for s in todays if s.status in HELD_STATUSES and matches(r, s)]
     for r in day_rules:
         s = next((x for x in sorted(todays, key=lambda x: x.status not in HELD_STATUSES) if matches(r, x)), None)  # the held one first
         if s is None and now and day == now.date() and r.time <= now.strftime("%H:%M"):
             out.append(Entry(day, PAST, r, reason="past", note="Already took place today."))  # started: Deciplus no longer lists it
+            start = datetime.combine(day, time.fromisoformat(r.time), now.tzinfo)
+            busy.append((start, start + timedelta(hours=1)))  # shortcut: its length is gone too, most classes last an hour
             continue
         if s is None:
             out.append(Entry(day, SKIPPED, r, reason="no_such_class", note=f"No {r.type} at {r.time} this day."))
@@ -120,7 +121,7 @@ def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: A
             out.append(Entry(day, BOOKED, r, s)); continue
         if s.status in ("registered-waiting-list", "waiting-list-registered"):
             out.append(Entry(day, WAITLIST, r, s, note="You are on the waitlist.")); continue
-        if any(_overlap(s, b) for b in busy):
+        if any(start < _span(s)[1] and s.start < end for start, end in busy):
             out.append(Entry(day, SKIPPED, r, s, reason="conflict", note="Overlaps another of your classes."))
             continue
         opens = s.bookable_at if (now and s.bookable_at > now) else None
@@ -128,5 +129,5 @@ def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: A
             out.append(Entry(day, WOULD_BOOK, r, s, opens_at=opens))
         else:
             out.append(Entry(day, WOULD_WAITLIST, r, s, note="Class is full.", opens_at=opens))
-        busy.append(s)
+        busy.append(_span(s))
     return out
