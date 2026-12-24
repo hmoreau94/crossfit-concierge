@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { app } from "../lib/state.svelte";
+  import Tabs from "../components/Tabs.svelte";
   import Upcoming from "./schedule/Upcoming.svelte";
   import Weekly from "./schedule/Weekly.svelte";
   import Picker from "./schedule/Picker.svelte";
@@ -29,27 +30,12 @@
 
   const SEGS = [["up", "Upcoming"], ["wk", "Every week"]] as const;
   function pick(k: "up" | "wk") { decided = true; app.scheduleView = k; }
-  async function key(e: KeyboardEvent) {
-    const to = e.key === "ArrowLeft" || e.key === "Home" ? "up" : e.key === "ArrowRight" || e.key === "End" ? "wk" : null;
-    if (!to) return;
-    e.preventDefault();
-    const bar = e.currentTarget as HTMLElement;
-    pick(to);
-    await tick();
-    bar.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-  }
 </script>
 
 {#if picking}
   <Picker onback={closePicker} />
 {:else}
-  <!-- svelte-ignore a11y_interactive_supports_focus -->
-  <div class="seg main" role="tablist" aria-label="Schedule" onkeydown={key}>
-    {#each SEGS as [k, name] (k)}
-      <button role="tab" id="seg-{k}" aria-controls="seg-panel" aria-selected={view === k} tabindex={view === k ? 0 : -1} class={[view === k && "on"]} onclick={() => pick(k)}>{name}</button>
-    {/each}
-  </div>
-  <div id="seg-panel" role="tabpanel" aria-labelledby="seg-{view}">
+  <Tabs label="Schedule" items={SEGS} value={view} onpick={pick}>
     {#if view === "up"}<Upcoming />{:else}<Weekly onadd={() => (picking = true)} />{/if}
-  </div>
+  </Tabs>
 {/if}

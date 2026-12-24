@@ -48,6 +48,12 @@ export function fmtDay(iso: string, year = false): string {
   return `${DAY_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()}\u00a0${MONTHS[d.getMonth()]}${year ? " " + d.getFullYear() : ""}`;
 }
 
+/** "21 – 27 Dec", or "28 Dec – 3 Jan" over two months. */
+export function fmtWeek(first: string, last: string): string {
+  const [a, b] = [first, last].map((d) => fmtDay(d).slice(4));
+  return `${a.slice(-3) === b.slice(-3) ? dayNum(first) : a} – ${b}`;
+}
+
 /** Days from first to last, both included (same day = 1). */
 export function daysIncluded(first: string, last: string): number {
   return Math.round((parseDay(last).getTime() - parseDay(first).getTime()) / 86400000) + 1;
