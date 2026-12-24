@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.8
+
+- Better: when Deciplus refuses a login, the add-on log now says why. Passwords are never written there.
+
 ## 0.6.7
 
 - New: how to add the app to your Home Screen, shown when you join and in Profile.
