@@ -16,7 +16,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("message", (e) => {
   if (e.data === "SKIP_WAITING") self.skipWaiting();
-  if (e.data === "CLEAR_DATA") { cleared++; e.waitUntil(caches.delete(DATA)); }
+  if (e.data === "CLEAR_DATA") { cleared++; e.waitUntil(caches.delete(DATA).then(() => e.ports[0]?.postMessage("done"))); }
 });
 
 self.addEventListener("activate", (e) => {

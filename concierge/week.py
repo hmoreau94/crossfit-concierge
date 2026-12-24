@@ -66,7 +66,7 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], away: Awa
                    note="Kept while you’re away." if away and away.covers(day) else None if s.status == "registered" else "You are on the waitlist.")
              for s in sessions if s.start.date() == day and s.status in HELD_STATUSES and s.id not in shown]
     if extra:
-        out = [e for e in out if e.status != PAUSED]  # "Away" would contradict the class kept that day
+        out = [e for e in out if e.status not in (PAUSED, CLOSED)]  # "Away" or "Gym closed" would contradict the class held that day
     return sorted(out + extra, key=lambda e: e.rule.time if e.rule else e.session.start.strftime("%H:%M"))
 
 

@@ -41,6 +41,19 @@ test("first visit: what loaded before the worker took over is saved too, workout
   await expect.poll(() => savedAnswers(page)).toEqual(expect.arrayContaining(["/api/week", "/api/rules", "/api/health", "/api/pause", "/api/wod"]));
 });
 
+test("signing in: the wipe of the last account's data never drops the new answers", async ({ page }) => {
+  await page.addInitScript(() => { // the worker gets the message late, as on a busy phone
+    const post = ServiceWorker.prototype.postMessage as (...a: unknown[]) => void;
+    ServiceWorker.prototype.postMessage = function (...a: unknown[]) { setTimeout(() => post.apply(this, a), 300); };
+  });
+  await page.goto("/");
+  await ready(page);
+  await signIn(page);
+  await expect(page.locator(".board").first()).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await savedAnswers(page)).toEqual(expect.arrayContaining(["/api/week", "/api/rules", "/api/health", "/api/pause", "/api/wod"]));
+});
+
 test("offline: the app opens on the saved schedule, says so, and recovers", async ({ page, context }) => {
   await openWithData(page);
   await context.setOffline(true);

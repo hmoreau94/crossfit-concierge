@@ -28,6 +28,12 @@ def test_a_waitlist_place_taken_by_hand_is_shown_too():
     assert got([Rule(2, "12:15", "CrossFit")], s) == [("07:00", "waitlist", None), ("12:15", "would_waitlist", None)]
 
 
+def test_open_gym_held_on_a_day_without_classes_does_not_say_closed():
+    s = [replace(x, activity_id=2) for x in SESSIONS if x.start.date() == WED and x.status == "registered"]
+    assert got([Rule(2, "12:15", "CrossFit")], s) == [("07:00", "booked", None)]
+    assert got([Rule(2, "07:00", "Open Gym")], s) == [("07:00", "booked", None)]
+
+
 def test_class_booked_by_hand_is_shown_while_away():
     assert got([Rule(2, "12:15", "CrossFit")], away=Away(WED, WED)) == [("07:00", "booked", None)]
 
