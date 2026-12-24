@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.4
+
+- New: classes you book yourself in Deciplus now show up in Today and Schedule. Your weekly classes are still booked as usual, even on the same day.
+- Better: buttons respond as you press them, and each tab opens at the top. Tap the current tab to scroll back up.
+- Better: adding or changing a weekly class shows that it's being saved, and a double tap no longer sends it twice.
+- Fix: messages are no longer hidden behind an open panel.
+- Fix: if the app stayed open overnight, it now shows today instead of yesterday.
+- Fix: the workouts are saved on your phone right after you sign in, so you can read them without a connection.
+
 ## 0.6.3
 
 - Better: when you're away, the app says it once per screen, on one short line with an Edit button.
