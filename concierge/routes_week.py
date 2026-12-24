@@ -21,6 +21,7 @@ def week(refresh: bool = True, s=Depends(svc), user=Depends(current_user)):
     sessions = s.sessions_from(raw) if raw else []
     period = away.current_away(user, s.now().date())
     days = build_week(store.enabled_rules(s.db, user["id"]), sessions, period, s.now().date(), now=s.now(),
-                      cancelled=store.cancelled_session_ids(s.db, uid), failed=store.failed_bookings(s.db, uid, s.now())) if raw else []
+                      cancelled=store.cancelled_session_ids(s.db, uid), failed=store.failed_bookings(s.db, uid, s.now()),
+                      attended=store.attended_days(s.db, uid, s.now())) if raw else []
     return {"engine_state": state, "stale": fresh["stale"], "last_sync": fresh["last_sync"],
             "age_minutes": fresh["age_minutes"], "away": away.view(user, s.now().date()), "days": days}

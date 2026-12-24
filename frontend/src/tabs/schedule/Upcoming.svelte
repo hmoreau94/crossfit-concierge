@@ -22,7 +22,7 @@
     for (const d of days) { const k = mondayOf(d.date); m.set(k, [...(m.get(k) ?? []), d]); }
     return [...m.entries()].map(([k, ds]) => ({ k, ds }));
   });
-  const heading = (i: number) => (i === 0 ? "Next days" : "Following week");
+  const heading = (i: number) => ["Next days", "Following week"][i] ?? "In two weeks";
 </script>
 
 {#if app.loading && !app.week}

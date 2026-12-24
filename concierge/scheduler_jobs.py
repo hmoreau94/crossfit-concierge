@@ -32,10 +32,11 @@ def pending_openings(s: Services) -> list:
             period = away.current_away(u, now.date())
             cancelled = store.cancelled_session_ids(s.db, u["id"])
             failed = store.failed_bookings(s.db, u["id"], now)
+            attended = store.attended_days(s.db, u["id"], now)
             for day in sorted({x.start.date() for x in sessions}):
                 if (day - now.date()).days > settings.MAX_DAYS + 7:
                     continue
-                for e in day_entries(day, rules, sessions, period, now, cancelled, failed):
+                for e in day_entries(day, rules, sessions, period, now, cancelled, failed, attended):
                     if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and e.session.bookable_at > now:
                         found[(u["id"], e.session.id)] = e.session
         except Exception:

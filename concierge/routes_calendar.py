@@ -29,7 +29,8 @@ def events_for(s: Services, user) -> list[dict]:
         period = away.current_away(user, s.now().date())
         for day in build_week(store.enabled_rules(s.db, user["id"]), sessions, period, s.now().date(), days=settings.MAX_DAYS + 1, now=s.now(),
                               cancelled=store.cancelled_session_ids(s.db, user["id"]),
-                              failed=store.failed_bookings(s.db, user["id"], s.now())):
+                              failed=store.failed_bookings(s.db, user["id"], s.now()),
+                              attended=store.attended_days(s.db, user["id"], s.now())):
             for e in day["entries"]:
                 sid = e["session_id"]
                 if sid in seen or sid is None or e["status"] not in ("booked", "waitlist", "would_book", "would_waitlist"):
