@@ -18,7 +18,7 @@
       <button class={[app.units === "imperial" && "on"]} aria-pressed={app.units === "imperial"} onclick={() => app.setUnits("imperial")}>lb</button>
     </div>
   </div>
-  <div class="chips tight flt" role="group" aria-label="Level" {@attach showChosen}>
+  <div class="chips tight flt" role="group" aria-label="Level" {@attach showChosen} onscroll={(e) => e.currentTarget.classList.toggle("scrolled", e.currentTarget.scrollLeft > 0)}>
     {#each LEVELS as l (l)}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
   </div>
 </div>

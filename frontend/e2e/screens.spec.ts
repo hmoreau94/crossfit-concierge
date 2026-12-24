@@ -113,7 +113,15 @@ test("WOD: days, week arrows and level", async ({ page }) => {
   const masters = page.getByRole("button", { name: "Masters 55+" });
   await masters.tap();
   await expect(masters).toHaveClass(on);
+  await expect(page.getByRole("group", { name: "Level" })).toHaveClass(/scrolled/); // faded on the left too
   await page.getByRole("button", { name: "Rx", exact: true }).tap();
+});
+
+test("WOD: reps per side stay together as one quantity", async ({ page }) => {
+  await tab(page, "WOD");
+  await page.getByRole("button", { name: "THU 24" }).tap();
+  const row = page.locator(".mv", { hasText: "Single Arm Dumbbell Hang Clean & Jerks" }).first();
+  await expect(row.locator("b")).toHaveText("5 L/5 R");
 });
 
 test("WOD: a closed day says so, and still shows the workout the gym posted", async ({ page }) => {
