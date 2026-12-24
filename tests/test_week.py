@@ -12,8 +12,8 @@ SESSIONS = [Session.from_json(x) for x in RAW_SESSIONS]
 TODAY = date(2026, 12, 22)
 
 
-def entries(rules, paused=None, today=TODAY, days=10):
-    return {d["date"]: d["entries"] for d in build_week(rules, SESSIONS, paused, today, days=days)}
+def entries(rules, paused=None, today=TODAY, days=10, sessions=SESSIONS):
+    return {d["date"]: d["entries"] for d in build_week(rules, sessions, paused, today, days=days)}
 
 
 def test_registered_class_is_booked_and_full_class_would_waitlist():
@@ -21,7 +21,7 @@ def test_registered_class_is_booked_and_full_class_would_waitlist():
     # Wed 23: registered at 07:00 -> booked; the 12:15 rule is a conflict with it
     assert [e["status"] for e in w["2026-12-23"]] == ["booked", "skipped"]
     assert w["2026-12-23"][1]["reason"] == "conflict"
-    only = entries([Rule(2, "12:15", "CrossFit")])
+    only = entries([Rule(2, "12:15", "CrossFit")], sessions=[s for s in SESSIONS if s.status != "registered"])
     assert only["2026-12-23"][0]["status"] == "would_waitlist"
 
 

@@ -33,7 +33,7 @@ test("tab bar switches screens and marks the current one", async ({ page }) => {
 
 test("Today: next class, level filter and the way to tomorrow's workout", async ({ page }) => {
   await tab(page, "Today");
-  await expect(page.getByText(/Will waitlist|Will book/).first()).toBeVisible(); // the next class, with what the app will do
+  await expect(page.locator(".nextbar")).toContainText(/07:00.*Booked/); // held in Deciplus, not one of the weekly classes
   await expect(page.getByText("Shoulder Press")).toBeVisible();
   const beginner = page.getByRole("button", { name: "Beginner" });
   await beginner.tap();
@@ -130,6 +130,20 @@ test("WOD: a closed day says so, and still shows the workout the gym posted", as
   await expect(page.getByText("Gym closed", { exact: true })).toBeVisible();
   await expect(page.locator("section.board").first()).toBeVisible(); // the posted programme is shown, not hidden behind a toggle
   await expect(page.getByText("Not published")).toHaveCount(0);
+});
+
+test("left open overnight, Today and WOD follow the date", async ({ page }) => {
+  const reopen = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.clock.setFixedTime(new Date("2026-12-23T07:30:00+01:00"));
+  await reopen();
+  await expect(page.locator("header")).toContainText("Wednesday 23 December");
+  await expect(page.getByText("Shuttle Runs")).toBeVisible(); // Wednesday's workout
+  await tab(page, "WOD");
+  await expect(page.getByRole("heading", { level: 2, name: /Today · Wed 23/ })).toBeVisible();
+  await page.clock.setFixedTime(new Date("2026-12-24T07:30:00+01:00"));
+  await reopen();
+  await expect(page.getByRole("heading", { level: 2, name: /Today · Thu 24/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Thu 24/i })).toHaveClass(on);
 });
 
 test("pull to refresh asks the server again", async ({ page }) => {

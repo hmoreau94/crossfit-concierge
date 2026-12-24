@@ -27,7 +27,7 @@
 
   const dot = $derived(app.offline ? "warn" : app.health?.level === "ok" || !app.health ? "" : app.health.level);
   const dotLabel = $derived(dot === "bad" ? "needs attention" : dot === "warn" ? "delayed" : "all good");
-  const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const today = () => new Date(app.now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   // Offline, the saved age is the age at saving time: the banner says it instead.
   const caption = $derived(app.tab === "today" ? today() : app.tab === "schedule" && app.week && !app.offline ? ago(app.week.age_minutes) : "");
 
@@ -36,6 +36,7 @@
 
   onMount(() => {
     app.start();
+    const clock = setInterval(() => (app.now = Date.now()), 30_000);
     const back = () => app.resume();
     // Coming back to the app (unlock the phone, switch apps): refresh, and look for a new version.
     const resume = () => {
@@ -46,6 +47,7 @@
     window.addEventListener("online", back);
     document.addEventListener("visibilitychange", resume);
     return () => {
+      clearInterval(clock);
       window.removeEventListener("online", back);
       document.removeEventListener("visibilitychange", resume);
     };

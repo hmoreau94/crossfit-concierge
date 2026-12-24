@@ -56,6 +56,22 @@ def build_week(rules: list[Rule], sessions: list[Session], away: Away | None, to
 
 def day_entries(day: date, rules: list[Rule], sessions: list[Session], away: Away | None,
                 now: datetime | None, cancelled: frozenset[int] = frozenset(), failed: dict[int, str] | None = None) -> list[Entry]:
+    """The rules' entries for one day, plus every class the member holds that no rule accounts for (booked by hand).
+
+    Those are only shown: a class booked by hand never stops the booking of a weekly class that day.
+    """
+    out = _rule_entries(day, rules, sessions, away, now, cancelled, failed)
+    shown = {e.session.id for e in out if e.session}
+    extra = [Entry(day, BOOKED if s.status == "registered" else WAITLIST, None, s,
+                   note="Kept while you’re away." if away and away.covers(day) else None if s.status == "registered" else "You are on the waitlist.")
+             for s in sessions if s.start.date() == day and s.status in HELD_STATUSES and s.id not in shown]
+    if extra:
+        out = [e for e in out if e.status not in (PAUSED, CLOSED)]  # "Away" or "Gym closed" would contradict the class held that day
+    return sorted(out + extra, key=lambda e: e.rule.time if e.rule else e.session.start.strftime("%H:%M"))
+
+
+def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: Away | None, now: datetime | None,
+                  cancelled: frozenset[int], failed: dict[int, str] | None) -> list[Entry]:
     day_rules = sorted((r for r in rules if r.weekday == day.weekday()), key=lambda r: r.time)
     if not day_rules:
         return []
@@ -78,12 +94,12 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], away: Awa
         return [Entry(day, PAUSED, day_rules[0], reason="away", note=f"Away until {away.last:%a %d %b}.")]
     out = []
     todays = [s for s in sessions if s.start.date() == day]
-    # A class the user already holds counts for the whole day, even when a later rule's class is the one they hold:
+    # A weekly class the user already holds counts for the whole day, even when a later rule's class is the one they hold:
     # otherwise an earlier rule would "book" a second class on top of it.
     taken = any(s.status in ("registered", "registered-waiting-list", "waiting-list-registered")
                 for r in day_rules for s in todays if matches(r, s))
     for r in day_rules:
-        s = next((x for x in todays if matches(r, x)), None)
+        s = next((x for x in sorted(todays, key=lambda x: x.status not in HELD_STATUSES) if matches(r, x)), None)  # the held one first
         if s is None and now and day == now.date() and r.time <= now.strftime("%H:%M"):
             out.append(Entry(day, PAST, r, reason="past", note="Already took place today."))  # started: Deciplus no longer lists it
             continue

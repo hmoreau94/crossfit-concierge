@@ -1,7 +1,7 @@
 // Small shared state: the data each tab shows, loaded once and refreshed after changes.
 import { api, ApiError, net } from "./api";
 import { clearData, sw } from "./sw";
-import { isoToday, mondayOf } from "./format";
+import { isoDay, mondayOf } from "./format";
 import type { Health, Me, Pause, Rule, Timetable, Week, WodDay } from "./types";
 
 /** A week of workouts is shown from memory this long before the next visit to a tab asks the server again. */
@@ -45,6 +45,9 @@ class Store {
   /** The week the WOD tab last showed: pull to refresh checks it again whichever week it is. */
   wodShown: string | null = null;
   private lastPull = 0;
+  /** One clock for every screen (kept by App, and set when the app is opened again): iOS can keep the page open overnight. */
+  now = $state(Date.now());
+  today = $derived(isoDay(new Date(this.now)));
   offline = $state(false);
   /** A new service worker is installed and waiting. */
   updateReady = $state(false);
@@ -121,7 +124,7 @@ class Store {
 
   /** This week and the week on the WOD tab (even if its first load failed): two requests at most, however many weeks were browsed. */
   private refreshWod(recheck: boolean): Promise<unknown> {
-    const weeks = new Set([mondayOf(isoToday())]);
+    const weeks = new Set([mondayOf(this.today)]);
     if (this.wodShown) weeks.add(this.wodShown);
     return Promise.all([...weeks].map((w) => this.loadWod(w, recheck)));
   }
@@ -155,8 +158,16 @@ class Store {
 
   /** Refresh when the phone is back online or the app is opened again. Nothing to do on the sign-in screen. */
   async resume() {
+    this.now = Date.now();
     if (this.me) await this.loadAll();
     else if (this.me === undefined) await this.start();
+  }
+
+  /** First visit: what loaded before the service worker took over was not saved on the phone. Ask again, workouts included. */
+  async saveForOffline() {
+    this.wodBusy.clear();
+    for (const w of Object.values(this.wodWeeks)) w.at = 0;
+    await this.resume();
   }
 
   /** Screen state belongs to the session: the next person starts on Today with nothing open. */

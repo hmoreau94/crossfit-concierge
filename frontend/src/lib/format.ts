@@ -19,8 +19,9 @@ export function ago(minutes: number | null): string {
   return `Updated ${Math.round(minutes / 60)} h ago`;
 }
 
-export function isoToday(): string {
-  const d = new Date();
+export const isoToday = () => isoDay(new Date());
+
+export function isoDay(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 

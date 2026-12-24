@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { untrack } from "svelte";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, addDays, isoToday, mondayOf, parseDay } from "../lib/format";
+  import { DAY_FULL, addDays, mondayOf, parseDay } from "../lib/format";
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
   import WorkoutControls from "../components/WorkoutControls.svelte";
@@ -16,15 +16,11 @@
   const ORDER: Record<string, number> = { event: 0, wod: 1, strength: 2, skill: 3 };
   const GRACE = 60 * 60_000; // a class stays "next" while it runs
 
-  let now = $state(Date.now());
+  const now = $derived(app.now);
   /** Today's workout comes from the store shared with the WOD tab, so it is there as soon as this tab opens. */
-  const wod = $derived(app.wodDay(isoToday()));
+  const wod = $derived(app.wodDay(app.today));
 
-  onMount(() => {
-    const t = setInterval(() => (now = Date.now()), 30_000);
-    app.loadWod(mondayOf(isoToday()));
-    return () => clearInterval(t);
-  });
+  $effect(() => { const week = mondayOf(app.today); untrack(() => app.loadWod(week)); });
 
   const startOf = (date: string, time: string) => {
     const d = parseDay(date);
@@ -57,7 +53,7 @@
   const spots = (e: Entry) => (e.capacity && e.booked != null ? e.capacity - e.booked : null);
 
   const blocks = $derived<Block[]>(wod?.by_level[app.level] ?? []);
-  function tomorrow() { app.wodOpenOn = addDays(isoToday(), 1); app.tab = "wod"; }
+  function tomorrow() { app.wodOpenOn = addDays(app.today, 1); app.tab = "wod"; }
 </script>
 
 {#if app.loading && !app.week}

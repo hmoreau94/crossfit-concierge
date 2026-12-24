@@ -4,11 +4,11 @@
   import WorkoutControls from "../components/WorkoutControls.svelte";
   import { untrack } from "svelte";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, DAY_SHORT, addDays, dayNum, fmtDay, isoToday, mondayOf } from "../lib/format";
+  import { DAY_FULL, DAY_SHORT, addDays, dayNum, fmtDay, mondayOf } from "../lib/format";
   import WodBoard from "../components/WodBoard.svelte";
 
 
-  const first = app.wodOpenOn ?? isoToday();
+  const first = app.wodOpenOn ?? app.today;
   app.wodOpenOn = null;
   let start = $state(mondayOf(first));
   let day = $state(first);
@@ -20,7 +20,10 @@
   const current = $derived(data?.days.find((d) => d.date === day));
   const blocks = $derived(current?.by_level[app.level] ?? []);
 
-  const todayIso = isoToday();
+  const todayIso = $derived(app.today);
+  // Left open on "today" overnight: follow the date. A day the member picked stays.
+  let lastToday = app.today;
+  $effect(() => { const t = todayIso; untrack(() => { if (day === lastToday && t !== lastToday) goToday(); lastToday = t; }); });
   const heading = $derived((day === todayIso ? "Today · " : "") + fmtDay(day));
   function goToday() { start = mondayOf(todayIso); day = todayIso; }
   function shift(n: number) {

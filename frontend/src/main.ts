@@ -25,7 +25,7 @@ if (container && import.meta.env.PROD) {
   let reloading = false;
   let controlled = !!container.controller;
   container.addEventListener("controllerchange", () => {
-    if (!controlled) { controlled = true; return; }  // first install, not an update: don't reload under someone typing
+    if (!controlled) { controlled = true; app.saveForOffline(); return; }  // first install, not an update: don't reload under someone typing
     if (reloading) return;
     reloading = true;
     location.reload();
