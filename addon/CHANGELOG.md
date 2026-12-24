@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.9
+
+- Better: Connect Deciplus now tells you to use the login of the gym's Deciplus site, with a link to test it first. The Deciplus phone app can have a different password.
+
 ## 0.6.8
 
 - Better: when Deciplus refuses a login, the add-on log now says why. Passwords are never written there.
