@@ -9,7 +9,7 @@ type ShareDay = { name: string; note: string; blocks: ShareBlock[] };
 
 /** Why a day has nothing to read, or "" when it has a workout for this level. */
 export function emptyReason(d: WodDay, level: string): string {
-  if (!d.published) return d.gym_closed ? "Gym closed" : "Not published yet";
+  if (!d.published) return d.gym_closed ? "Gym closed" : d.stale ? "Could not load this day" : "Not published yet";
   return d.by_level[level]?.length ? "" : `Nothing for ${level} that day`;
 }
 
@@ -77,6 +77,8 @@ function linePieces(c: CanvasRenderingContext2D, l: Line): Piece[] {
   }
   const f = font(16, 700), qty = l.qty || "•";
   c.font = f;
+  if (c.measureText(qty).width > INNER / 2) // a long ladder ("21-20-…-1"): the movement goes under it
+    return [para(c, qty, X, INNER, 16, 700, C.acc), para(c, l.rest, X, INNER, 16, 500, C.ink), ...(l.extra ? [para(c, l.extra, X, INNER, 13, 400, C.mut)] : []), gap(6)];
   const col = Math.max(52, Math.ceil(c.measureText(qty).width)), x = X + col + 10, w = INNER - col - 10;
   const name = para(c, l.rest, x, w, 16, 500, C.ink), extra = l.extra ? para(c, l.extra, x, w, 13, 400, C.mut) : gap(0);
   return [{ h: name.h + extra.h, draw: (c, y) => {
@@ -139,9 +141,12 @@ export async function shareWeek(start: string, week: WodDay[]) {
   const text = weekText(`${title} (${sub})`, days);
   try {
     if (navigator.canShare) {
-      const pics = pictures(title, sub, days);
-      const files = pics.map((p, i) => toFile(p, `workouts-${start}${pics.length > 1 ? `-${i + 1}` : ""}.png`));
-      if (navigator.canShare({ files })) return await navigator.share({ files });
+      let files: File[] = [];
+      try {
+        const pics = pictures(title, sub, days);
+        files = pics.map((p, i) => toFile(p, `workouts-${start}${pics.length > 1 ? `-${i + 1}` : ""}.png`));
+      } catch { /* a browser that can't draw them (iOS 15 has no roundRect) still shares the text */ }
+      if (files.length && navigator.canShare({ files })) return await navigator.share({ files });
     }
     if (navigator.share) return await navigator.share({ text });
     await navigator.clipboard.writeText(text);

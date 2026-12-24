@@ -76,3 +76,36 @@ test("WOD: closing the share sheet says nothing, and an unpublished week can't b
   await expect(page.getByText("Not published yet").first()).toBeVisible();
   await expect(share(page)).toHaveCount(0);
 });
+
+test("WOD: a phone that can't draw the pictures shares the text", async ({ page }) => {
+  await page.addInitScript(() => { delete (CanvasRenderingContext2D.prototype as Partial<CanvasRenderingContext2D>).roundRect; });
+  await openWeek(page, "files");
+  await share(page).tap();
+  await expect.poll(async () => (await shared(page))[0]?.text).toContain("Shoulder Press 3-3-3-3-3");
+});
+
+test("WOD: in the pictures a long ladder stays inside, and a day that failed to load says so", async ({ page }) => {
+  const ladder = [...Array(21).keys()].map((i) => 21 - i).join("-");
+  await page.route("**/api/wod?*", async (route) => {
+    const res = await route.fetch(), body = await res.json();
+    const [mon, tue] = body.days;
+    if (mon.by_level.Rx?.[0]) Object.assign(mon.by_level.Rx[0], { text: `${ladder} Thrusters, 43/29 kg`, text_metric: `${ladder} Thrusters, 43/29 kg` });
+    Object.assign(tue, { published: false, gym_closed: false, stale: true, blocks: [], by_level: {} });
+    await route.fulfill({ response: res, json: body });
+  });
+  await page.addInitScript(() => {
+    const w = window as unknown as { drawn: [string, number][] }, draw = CanvasRenderingContext2D.prototype.fillText;
+    w.drawn = [];
+    CanvasRenderingContext2D.prototype.fillText = function (t: string, x: number, y: number) {
+      w.drawn.push([t, this.textAlign === "right" ? x : x + this.measureText(t).width]);
+      draw.call(this, t, x, y);
+    };
+  });
+  await openWeek(page, "files");
+  await expect(page.locator(".wday", { hasText: "Tue 22" })).toContainText("Could not load this day");
+  await share(page).tap();
+  await expect.poll(async () => (await shared(page)).length).toBe(1);
+  const drawn = await page.evaluate(() => (window as unknown as { drawn: [string, number][] }).drawn);
+  expect(drawn.map(([t]) => t)).toEqual(expect.arrayContaining(["Thrusters", "Could not load this day"]));
+  expect(Math.max(...drawn.map(([, right]) => right))).toBeLessThanOrEqual(430 - 16); // the picture is 430 wide with a 16 margin
+});
