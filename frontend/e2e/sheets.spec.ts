@@ -116,8 +116,9 @@ test("Class sheet: one request per save, and a failure is readable over the shee
   await tab(page, "Schedule");
   await page.getByRole("tab", { name: "Every week" }).tap();
   await page.getByRole("button", { name: /18:00/ }).first().tap();
+  await page.getByRole("button", { name: "Save changes" }).focus();
   await page.getByRole("button", { name: "Save changes" }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
-  await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Saving…" })).toHaveAttribute("aria-disabled", "true");
   const toast = page.locator(".toast.on");
   await expect(toast).toContainText("Couldn’t save");
   expect(sent).toBe(1);
@@ -126,4 +127,20 @@ test("Class sheet: one request per save, and a failure is readable over the shee
   expect(over).toBe(true);
   const a = (await toast.boundingBox())!, b = (await page.getByRole("button", { name: "Save changes" }).boundingBox())!;
   expect(a.y + a.height).toBeLessThan(b.y);
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeFocused(); // still there to try again
+});
+
+test("Class sheet: Cancel closes it while a save hangs, and the message still comes", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((r) => (answer = r));
+  await page.route("**/api/rules/*", async (route) => { await held; await route.continue(); });
+  await tab(page, "Schedule");
+  await page.getByRole("tab", { name: "Every week" }).tap();
+  await page.getByRole("button", { name: /18:00/ }).first().tap();
+  await page.getByRole("button", { name: "Save changes" }).tap();
+  await expect(page.getByRole("button", { name: "Saving…" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).tap();
+  await noSheetNoInert(page);
+  answer();
+  await expect(page.locator(".toast.on")).toContainText("Saved.");
 });
