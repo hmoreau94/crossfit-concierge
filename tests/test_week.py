@@ -18,9 +18,8 @@ def entries(rules, paused=None, today=TODAY, days=10, sessions=SESSIONS):
 
 def test_registered_class_is_booked_and_full_class_would_waitlist():
     w = entries([Rule(2, "07:00", "CrossFit"), Rule(2, "12:15", "CrossFit")])
-    # Wed 23: registered at 07:00 -> booked; the 12:15 rule is a conflict with it
-    assert [e["status"] for e in w["2026-12-23"]] == ["booked", "skipped"]
-    assert w["2026-12-23"][1]["reason"] == "conflict"
+    # Wed 23: registered at 07:00 -> booked; the full 12:15 is asked for too
+    assert [e["status"] for e in w["2026-12-23"]] == ["booked", "would_waitlist"]
     only = entries([Rule(2, "12:15", "CrossFit")], sessions=[s for s in SESSIONS if s.status != "registered"])
     assert only["2026-12-23"][0]["status"] == "would_waitlist"
 

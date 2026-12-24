@@ -168,11 +168,12 @@ def test_away_or_cancelled_classes_are_not_booked(services, live):
     assert engine.tick(services) == [] and services.calls == []
 
 
-def test_a_class_the_member_holds_is_not_booked_again_and_one_per_day(services, live):
-    store.insert_rule(services.db, live["id"], 1, "12:15", "CrossFit", None, True)  # same day, later
+def test_two_weekly_classes_the_same_day_are_both_booked_once_each(services, live):
+    store.insert_rule(services.db, live["id"], 1, "18:00", "CrossFit", None, True)  # same day, later
     acts = engine.tick(services)
-    assert len(acts) == 1  # one class per day: the second rule is a conflict
-    assert len(services.calls) == 1
+    assert [a["starts_at"][:16] for a in acts] == ["2026-12-29T07:00", "2026-12-29T18:00"]
+    assert len(services.calls) == 2
+    assert engine.tick(services) == [] and len(services.calls) == 2  # not asked for again on the next tick
 
 
 def test_recent_auto_booking_is_not_mistaken_for_a_cancel(services, live, clock):

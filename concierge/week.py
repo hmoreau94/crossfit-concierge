@@ -44,7 +44,7 @@ def _gym_has_classes(day: date, sessions: list[Session]) -> bool:
 def build_week(rules: list[Rule], sessions: list[Session], away: Away | None, today: date,
                days: int | None = None, now: datetime | None = None,
                cancelled: frozenset[int] = frozenset(), failed: dict[int, str] | None = None) -> list[dict]:
-    """One dict per day from today: the entries the engine would produce, one booking per day at most."""
+    """One dict per day from today: the entries the engine would produce."""
     days = days or settings.MAX_DAYS + 1
     out = []
     for i in range(days):
@@ -68,6 +68,10 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], away: Awa
     if extra:
         out = [e for e in out if e.status not in (PAUSED, CLOSED)]  # "Away" or "Gym closed" would contradict the class held that day
     return sorted(out + extra, key=lambda e: e.rule.time if e.rule else e.session.start.strftime("%H:%M"))
+
+
+def _overlap(a: Session, b: Session) -> bool:
+    return a.start < b.start + timedelta(seconds=b.duration) and b.start < a.start + timedelta(seconds=a.duration)
 
 
 def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: Away | None, now: datetime | None,
@@ -94,10 +98,9 @@ def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: A
         return [Entry(day, PAUSED, day_rules[0], reason="away", note=f"Away until {away.last:%a %d %b}.")]
     out = []
     todays = [s for s in sessions if s.start.date() == day]
-    # A weekly class the user already holds counts for the whole day, even when a later rule's class is the one they hold:
-    # otherwise an earlier rule would "book" a second class on top of it.
-    taken = any(s.status in ("registered", "registered-waiting-list", "waiting-list-registered")
-                for r in day_rules for s in todays if matches(r, s))
+    # Every weekly class is booked, even two on the same day, unless they overlap: then the one already held wins, or the earlier.
+    # shortcut: a class that has started is no longer listed, so it stops excluding the ones it overlaps; use the bookings log if that matters.
+    busy = [s for r in day_rules for s in todays if s.status in HELD_STATUSES and matches(r, s)]
     for r in day_rules:
         s = next((x for x in sorted(todays, key=lambda x: x.status not in HELD_STATUSES) if matches(r, x)), None)  # the held one first
         if s is None and now and day == now.date() and r.time <= now.strftime("%H:%M"):
@@ -110,20 +113,20 @@ def _rule_entries(day: date, rules: list[Rule], sessions: list[Session], away: A
             out.append(Entry(day, SKIPPED, r, s, reason="cancelled", note="You cancelled this class: not booking it again."))
             continue
         if failed and s.id in failed and s.status not in ("registered", "registered-waiting-list", "waiting-list-registered"):
-            # Tried and refused: shown once, never retried, and a later rule that day still gets its turn.
+            # Tried and refused: shown once, never retried, and an overlapping class still gets its turn.
             out.append(Entry(day, FAILED, r, s, reason="failed", note=failed[s.id]))
             continue
         if s.status == "registered":
-            out.append(Entry(day, BOOKED, r, s)); taken = True; continue
+            out.append(Entry(day, BOOKED, r, s)); continue
         if s.status in ("registered-waiting-list", "waiting-list-registered"):
-            out.append(Entry(day, WAITLIST, r, s, note="You are on the waitlist.")); taken = True; continue
-        if taken:
-            out.append(Entry(day, SKIPPED, r, s, reason="conflict", note="Another class that day is already taken."))
+            out.append(Entry(day, WAITLIST, r, s, note="You are on the waitlist.")); continue
+        if any(_overlap(s, b) for b in busy):
+            out.append(Entry(day, SKIPPED, r, s, reason="conflict", note="Overlaps another of your classes."))
             continue
         opens = s.bookable_at if (now and s.bookable_at > now) else None
         if s.status == "available" and s.booked < s.capacity:
             out.append(Entry(day, WOULD_BOOK, r, s, opens_at=opens))
         else:
             out.append(Entry(day, WOULD_WAITLIST, r, s, note="Class is full.", opens_at=opens))
-        taken = True
+        busy.append(s)
     return out
