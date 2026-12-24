@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.5
+
+- New: if you have two weekly classes on the same day, both are now booked. If their times overlap, only one is: the one you already have, or the earlier one.
+- Fix: the app no longer books a weekly class that overlaps one you're already in.
+- Fix: once the day is over, all your weekly classes of that day show as done, not only the first.
+
 ## 0.6.4
 
 - New: classes you book yourself in Deciplus now show up in Today and Schedule. Your weekly classes are still booked as usual, even on the same day.
