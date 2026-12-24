@@ -52,6 +52,7 @@ class Store {
   /** A new service worker is installed and waiting. */
   updateReady = $state(false);
   toastText = $state("");
+  toastOn = $state(false);
   level = $state(localStorage.getItem("level") ?? "Rx");
   /** Metric (kg, m, cm) or imperial (lb, ft, in). Older installs stored "kg" or "lb". */
   units = $state<"metric" | "imperial">(localStorage.getItem("units") === "lb" || localStorage.getItem("units") === "imperial" ? "imperial" : "metric");
@@ -66,8 +67,12 @@ class Store {
 
   toast(text: string) {
     this.toastText = text;
+    this.toastOn = true;
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => (this.toastText = ""), Math.max(2600, text.length * 70));
+    this.toastTimer = setTimeout(() => {
+      this.toastOn = false;
+      this.toastTimer = setTimeout(() => (this.toastText = ""), 300);  // keep the words while it fades out
+    }, Math.max(2600, text.length * 70));
   }
 
   /** Ask the waiting service worker to take over; the page reloads when it does. */

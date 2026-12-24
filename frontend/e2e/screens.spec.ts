@@ -146,6 +146,27 @@ test("left open overnight, Today and WOD follow the date", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Thu 24/i })).toHaveClass(on);
 });
 
+test("each tab opens at its top, tapping the current one goes back up, and a press shows", async ({ page }) => {
+  const main = page.locator("main");
+  const top = () => main.evaluate((el) => el.scrollTop);
+  const down = () => main.evaluate((el) => (el.scrollTop = 1e4, el.scrollTop));
+  await page.setViewportSize({ width: 375, height: 500 });
+  await tab(page, "WOD");
+  await expect(page.locator(".board").first()).toBeVisible();
+  expect(await down()).toBeGreaterThan(0);
+  await tab(page, "Schedule");
+  expect(await top()).toBe(0);
+  expect(await down()).toBeGreaterThan(0);
+  await tab(page, "Schedule");
+  await expect.poll(top).toBe(0);
+
+  const help = page.getByRole("button", { name: "Help for this screen" });
+  await help.hover();
+  await page.mouse.down();
+  await expect(help).toHaveCSS("scale", "0.97");
+  await page.mouse.up();
+});
+
 test("pull to refresh asks the server again", async ({ page }) => {
   await tab(page, "Schedule");
   const refetch = page.waitForRequest((r) => r.url().includes("/api/week"));

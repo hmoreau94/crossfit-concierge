@@ -7,6 +7,7 @@ import { markShortViewport } from "./lib/viewport";
 
 markShortViewport();
 addEventListener("resize", markShortViewport);
+addEventListener("touchstart", () => {}, { passive: true });  // iOS applies :active only where a touch listener exists
 mount(App, { target: document.getElementById("root")! });
 
 const container = swc();
