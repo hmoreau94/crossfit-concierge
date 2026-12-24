@@ -151,3 +151,21 @@ test("Profile: the Home Screen guide opens in a browser", async ({ page }) => {
   await sheet.getByRole("button", { name: "Back" }).tap();
   await expect(sheet.getByText("Change password")).toBeVisible();
 });
+
+test("a reset link opened offline still works once back online, and never shows the previous member", async ({ page }) => {
+  await signIn(page);
+  const url = await page.evaluate(async (email) => {
+    const { users } = await (await fetch("/api/admin/users")).json();
+    const id = users.find((u: { email: string }) => u.email === email).id;
+    return (await (await fetch(`/api/admin/users/${id}/reset`, { method: "POST" })).json()).url;
+  }, MEMBER.email);
+  await page.route("**/api/invites/*", (r) => r.abort(), { times: 1 });
+  await page.goto("about:blank");
+  await page.goto("/" + new URL(url).hash);
+  await expect(page.getByRole("alert")).toContainText("offline");
+  await page.getByLabel("New password").fill(MEMBER.password); // the same one: other specs sign in with it
+  await page.route("**/api/session", (r) => r.abort()); // the connection drops again during the reload
+  await page.getByRole("button", { name: "Save and sign in" }).tap();
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("me") ?? "{}").email)).toBe(MEMBER.email);
+});

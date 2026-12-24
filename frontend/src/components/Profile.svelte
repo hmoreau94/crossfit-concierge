@@ -49,9 +49,10 @@
     await tick();
     shareBtn?.focus();
   }
-  async function revoke(code: string) { await app.guard(() => api.revokeInvite(code)); admin = await api.admin(); }
+  async function revoke(code: string) { link = null; await app.guard(() => api.revokeInvite(code)); admin = await api.admin(); }
   async function remove(id: number, name: string) {
     if (!confirm("Remove " + name + " and everything saved for them?")) return;
+    link = null;
     await app.guard(() => api.removeUser(id)); admin = await api.admin();
   }
   async function forget() {
