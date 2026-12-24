@@ -2,9 +2,9 @@
 import json
 import secrets
 import sqlite3
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
-from .models import HIDDEN_BY_DEFAULT, Rule
+from .models import Rule
 
 
 def now_iso() -> str:
@@ -187,12 +187,6 @@ def failed_bookings(db: sqlite3.Connection, user_id: int, now: datetime | None =
             continue
         out[b["session_id"]] = b["reason"] or "Deciplus said no."
     return out
-
-
-def attended_days(db: sqlite3.Connection, user_id: int, now: datetime) -> frozenset[date]:
-    """Today, if a booked class has already started: Deciplus stops listing it, but it still is the class of the day."""
-    starts = [datetime.fromisoformat(b["starts_at"]) for b in list_bookings(db, user_id, ("booked",)) if b["type"] not in HIDDEN_BY_DEFAULT]
-    return frozenset(x.date() for x in starts if x <= now and x.date() == now.date())
 
 
 def cancelled_session_ids(db: sqlite3.Connection, user_id: int) -> frozenset[int]:

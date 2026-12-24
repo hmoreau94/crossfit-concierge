@@ -69,11 +69,10 @@ def would_do(s: Services, user, sessions: list[Session]) -> list[dict]:
     period = away.current_away(user, now.date())
     rules = store.enabled_rules(s.db, user["id"])
     cancelled, failed = store.cancelled_session_ids(s.db, user["id"]), store.failed_bookings(s.db, user["id"], now)
-    attended = store.attended_days(s.db, user["id"], now)
     todo = []
     days = sorted({x.start.date() for x in sessions if in_window(x, now)})
     for day in days:
-        for e in day_entries(day, rules, sessions, period, now, cancelled, failed, attended):
+        for e in day_entries(day, rules, sessions, period, now, cancelled, failed):
             if e.status in (WOULD_BOOK, WOULD_WAITLIST) and e.session and in_window(e.session, now):
                 todo.append({"user_id": user["id"], "session_id": e.session.id, "starts_at": e.session.start.isoformat(),
                              "name": e.session.name, "type": e.session.type, "session_status": e.session.status,
