@@ -1,4 +1,6 @@
 """Deciplus HTTP client. Undocumented API: keep every call here, raise instead of exiting."""
+import logging
+import re
 from dataclasses import dataclass
 from datetime import date
 
@@ -6,6 +8,8 @@ import requests
 
 from . import settings
 from .models import Session
+
+log = logging.getLogger("concierge.deciplus")
 
 BASE = "https://api.deciplus.pro"
 HEADERS = {
@@ -45,6 +49,15 @@ class DeciplusSessionFull(DeciplusBookingRefused):
     """The last place went while we were booking (BOOKING_COMPLETE): the waitlist is the next step."""
 
 
+def _reason(r: requests.Response, email: str) -> str:
+    """Deciplus's own words for a failed login, for the log: only its message, never the email or the rest of the answer."""
+    try:
+        message = str(r.json()["message"])
+    except (ValueError, KeyError, TypeError):
+        return "no message"
+    return repr(re.sub(re.escape(email), "<email>", message, flags=re.IGNORECASE)[:200])
+
+
 @dataclass(frozen=True)
 class BookResult:
     status: str  # "booked" | "waitlist"
@@ -74,6 +87,9 @@ class DeciplusClient:
                 r = http.post(url, json=payload, headers=HEADERS, timeout=30)
             except requests.RequestException as e:
                 raise DeciplusError(f"unreachable: {e}") from e
+            path = url.removeprefix(BASE)
+            if not r.ok:
+                log.warning("login: %s answered HTTP %s: %s", path, r.status_code, _reason(r, email))
             if r.status_code == 429:
                 raise DeciplusRateLimited("rate limited")
             if r.status_code in (400, 401, 403):
@@ -82,7 +98,9 @@ class DeciplusClient:
             if r.ok:
                 try:
                     return DeciplusClient(pick(r.json()), http)
-                except (KeyError, IndexError, ValueError):
+                except (KeyError, IndexError, ValueError, TypeError):
+                    log.warning("login: %s accepted the password but gave no access to %s (account not linked to the gym?)",
+                                path, settings.DECIPLUS_DOMAIN)
                     continue
         if refused:
             raise DeciplusAuthError("login refused")
