@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.6
+
+- New: WOD can show the whole week in one list. Tap Whole week at the top.
+- New: Share week sends the week's workouts to your friends as one message, for the level and units you chose.
+
 ## 0.6.5
 
 - New: if you have two weekly classes on the same day, both are now booked. If their times overlap, only one is: the one you already have, or the earlier one.
