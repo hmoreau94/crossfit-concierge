@@ -3,7 +3,10 @@ import "./app.css";
 import App from "./App.svelte";
 import { app } from "./lib/state.svelte";
 import { sw as swc } from "./lib/sw";
+import { markShortViewport } from "./lib/viewport";
 
+markShortViewport();
+addEventListener("resize", markShortViewport);
 mount(App, { target: document.getElementById("root")! });
 
 const container = swc();

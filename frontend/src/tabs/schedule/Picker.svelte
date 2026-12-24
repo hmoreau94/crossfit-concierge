@@ -43,7 +43,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === "Escape" && !open && !document.querySelector(".sheet")) onback(); }} />
 <button class="back" onclick={onback}><span aria-hidden="true">‹</span> Every week</button>
 <h2 class="dayh" tabindex="-1" bind:this={title} style="margin-top:2px">Add a weekly class</h2>
-<p class="s" style="margin:0 6px 8px">Pick a day, then tap a class. The app books it every week.</p>
+<p class="s" style="margin:0 4px 8px">Pick a day, then tap a class.</p>
 
 <div class="days">
   {#each DAY_SHORT as d, i}
@@ -74,7 +74,7 @@
               {const r = $derived(ruleOf(dow, s.time, c.type))}
               <button class={["opt", !!r && "on"]} aria-pressed={!!r} onclick={() => choose(dow, s.time, c.type)}>
                 <span class="grow">
-                  <span class="t">{c.type}</span>{#if c.type !== "CrossFit" && (c.names.length > 1 || c.names[0] !== c.type)}<span class="s"> · {c.names.length > 1 ? c.names.length + " kinds of class" : c.names[0]}</span>{/if}
+                  <span class="t">{c.type}</span>{#if c.type !== "CrossFit" && (c.names.length > 1 || c.names[0] !== c.type)}<span class="s" style="display:block">{c.names.length > 1 ? c.names.length + " kinds of class" : c.names[0]}</span>{/if}
                   {#if r?.exact_name}<span class="s" style="display:block">only “{r.exact_name}”</span>{/if}
                 </span>
                 {#if r}<span class="added">Added</span>{:else}<span class="plus" aria-hidden="true">+</span>{/if}
@@ -86,7 +86,7 @@
     </div>
   {/each}
 {/if}
-<div class="s" style="padding:0 6px">
+<div class="s" style="padding:0 4px">
   <button class="link" style="padding:0" onclick={() => (showAll = !showAll)}>{showAll ? "Hide Open Gym & Intro" : "Show Open Gym & Intro"}</button><br />
   Based on the usual timetable over the next 4 weeks. Closed days are skipped.
 </div>

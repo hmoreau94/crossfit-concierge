@@ -33,22 +33,24 @@
   {#each data?.days ?? [] as d}
     <button class={["d", day === d.date && "on"]} aria-pressed={day === d.date} aria-label={DAY_SHORT[d.weekday] + " " + dayNum(d.date) + (d.date === todayIso ? ", today" : "") + (d.gym_closed ? ", gym closed" : !d.published ? ", not published yet" : "")} onclick={() => (day = d.date)}>
       <small>{DAY_SHORT[d.weekday]}</small><strong>{dayNum(d.date)}</strong>
-      {#if d.gym_closed}<svg class="mk" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>{:else if !d.published}<span class="mk hollow" aria-hidden="true"></span>{/if}
+      {#if d.gym_closed}<svg class="mk" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>{:else if !d.published}<span class="mk hollow" aria-hidden="true"></span>{:else}<span class="mk" aria-hidden="true"></span>{/if}
       {#if d.date === todayIso}<span class="tdy" aria-hidden="true"></span>{/if}
     </button>
+  {:else}
+    {#each { length: 7 }}<span class="d wait" aria-hidden="true"></span>{/each}
   {/each}
 </div>
 <div class="lbl"><span>Week of {dayNum(start)}</span>
   <span class="wknav">{#if start !== mondayOf(todayIso)}<button style="font-size:13px" onclick={goToday}>Today</button>{/if}<button aria-label="Previous week" onclick={() => shift(-1)}>‹</button><button aria-label="Next week" onclick={() => shift(1)}>›</button></span>
 </div>
-<WorkoutControls />
-{#if data}<h2 class="dayh">{heading}</h2>{/if}
+<WorkoutControls title="Level and units" />
+<h2 class="dayh">{heading}</h2>
 
 {#if current?.gym_closed && current.published}
   <div class="banner grey" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><div><b>Gym closed</b>No classes that day. This is the workout the gym posted.</div></div>
 {/if}
 {#if current?.stale}
-  <div class="banner warn" role="status"><div><b>Can’t refresh the workout</b>Showing the saved copy.</div></div>
+  <div class="banner warn" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg><div><b>Can’t refresh the workout</b>Showing the saved copy.</div></div>
 {/if}
 
 {#if !data && app.offline}

@@ -108,6 +108,6 @@ def day_entries(day: date, rules: list[Rule], sessions: list[Session], away: Awa
         if s.status == "available" and s.booked < s.capacity:
             out.append(Entry(day, WOULD_BOOK, r, s, opens_at=opens))
         else:
-            out.append(Entry(day, WOULD_WAITLIST, r, s, note="Class is full: would join the waitlist.", opens_at=opens))
+            out.append(Entry(day, WOULD_WAITLIST, r, s, note="Class is full.", opens_at=opens))
         taken = True
     return out

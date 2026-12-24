@@ -19,8 +19,8 @@
   }
 </script>
 
-<div class="lbl"><span>Your weekly classes ({app.rules.length})</span></div>
 {#if app.rules.length}
+  <div class="lbl"><span>Your weekly classes ({app.rules.length})</span></div>
   <div class="card tight">
     {#each byDay as d (d.name)}
       {#each d.rules as r (r.id)}

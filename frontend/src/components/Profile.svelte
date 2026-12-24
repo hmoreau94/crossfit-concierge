@@ -71,7 +71,7 @@
     {#if admin}
       <div class="card">
         {#each admin.users as u}
-          <div class="row"><div class="grow"><div class="t">{u.name}{u.is_admin ? " (admin)" : ""}</div><div class="s">{u.email} · {u.has_deciplus ? "connected" : "no Deciplus yet"}</div></div>
+          <div class="row"><div class="grow"><div class="t">{u.name}{u.is_admin ? " (admin)" : ""}</div><div class="s">{u.email} <span style="white-space:nowrap">· {u.has_deciplus ? "connected" : "no Deciplus yet"}</span></div></div>
             {#if u.id !== app.me?.id}<button class="btn g sm" onclick={() => remove(u.id, u.name)}>Remove</button>{/if}</div>
         {/each}
         {#each admin.invites as i}
@@ -107,7 +107,7 @@
     </details>
 
     <div class="lbl sec"><span>Workouts</span></div>
-    <div class="card"><WorkoutControls title="Level and units" /><p class="s" style="margin:0 4px">{LEVEL_HELP[app.level] ?? ""} Saved on this phone.</p></div>
+    <div class="card" style="padding:14px"><WorkoutControls title="Level and units" /><p class="s">{LEVEL_HELP[app.level] ?? ""} Saved on this phone.</p></div>
 
     <div class="lbl sec"><span>Booking</span></div>
     <div class="card tight">

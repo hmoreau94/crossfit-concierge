@@ -68,7 +68,7 @@
       } else {
         const kept = classes.length;
         app.toast(
-          !kept ? "Away dates saved. No classes were booked in them."
+          !kept ? "Away dates saved."
           : !cancel ? `Away dates saved. Your ${kept} ${kept === 1 ? "class is" : "classes are"} kept.`
           : `Away dates saved. ${cancelled.length} cancelled.`);
         onclose();
@@ -105,7 +105,7 @@
       <li class="row">
         <div class="date"><small>{dayLabel(c).split(" ")[0]}</small><strong>{parseDay(c.date).getDate()}</strong></div>
         <div class="grow"><div class="t">{c.name}</div><div class="s">{failed && c.reason ? c.reason : dayLabel(c) + " · " + c.time}</div></div>
-        {#if failed}<span class="pill bad"><span aria-hidden="true">!</span>Not cancelled</span>
+        {#if step !== "confirm"}<!-- the heading above the list says what happened -->
         {:else if c.status === "waitlist"}<span class="pill wl"><span aria-hidden="true">⏳</span>Waitlist</span>
         {:else}<span class="pill ok"><span aria-hidden="true">✓</span>Booked</span>{/if}
       </li>
@@ -129,7 +129,7 @@
       {#if problem}<div class="err">{problem}</div>
       {:else if ok}
         <div class="hint"><div>
-          <b>{n === 1 ? `${fmtDay(from, yr)} only · 1 day` : `${fmtDay(from, yr)} to ${fmtDay(to, yr)} · ${n} days`}</b>
+          <b>{n === 1 ? `${fmtDay(from, yr)} only · 1 day` : `${fmtDay(from, yr)} to ${fmtDay(to, yr)} · ${n}\u00a0days`}</b>
           <p>{n === 1 ? "That day is included." : "Both days are included."} Booking starts again {fmtDay(addDays(to, 1), yr)}.</p>
         </div></div>
       {:else}<div class="s" style="margin-top:10px">Pick your last day away.</div>{/if}
@@ -146,7 +146,7 @@
     {@render list(classes)}
     <button class="btn g" disabled={busy} onclick={() => commit(false)}>{busy ? "Saving…" : "Keep them booked"}</button>
     <button class="btn del" disabled={busy} onclick={() => commit(true)}>{busy ? "Saving…" : `Cancel ${classes.length === 1 ? "this class" : "these " + classes.length + " classes"}`}</button>
-    <button class="link" disabled={busy} onclick={() => go("form")}>Back to dates</button>
+    <button class="link" style="display:block;width:100%;margin-top:4px" disabled={busy} onclick={() => go("form")}>Back to dates</button>
   {:else if result}
     <h2 id="away-title" tabindex="-1" bind:this={title}>{result.cancelled.length ? `${result.cancelled.length} cancelled, ${result.failed.length} still booked` : "Saved, but nothing was cancelled"}</h2>
     <div class="s">Your away dates are saved. Deciplus wouldn’t let us cancel these: they’re still booked, so cancel them in the Deciplus app or try again.</div>

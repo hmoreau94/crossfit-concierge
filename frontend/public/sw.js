@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached, API reads fall back to the last answer. Writes are never cached.
-const SHELL = "shell-v1";
+const SHELL = "shell-v2";
 const DATA = "data-v3"; // v3: /api/pause and /api/week changed shape (away dates); v2: dropped answers cached before account data was kept out
 // Who the data belongs to is not part of the URL, so these are never cached (one phone can hold several accounts).
 const NEVER_CACHE = ["/api/session", "/api/admin/", "/api/me", "/api/pause/preview", "/api/invites/", "/api/login", "/api/logout"];
