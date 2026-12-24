@@ -32,6 +32,7 @@
       title: "WOD", intro: "The gym’s workout of the day, for each level.",
       items: [
         { term: "Days", text: "Tap a day to read it. The arrows move a week at a time. A moon means the gym is closed (the workout is still shown when the gym posted one); an empty circle means the workout isn’t posted yet." },
+        { term: "Whole week", text: "Every workout of the week in one list. Share week sends it as a message, for the level and units you chose." },
         { term: "Level and units", text: "Pick your level and kg or lb; the loads shown change with them." },
         { term: "Not there yet?", text: "The gym usually posts tomorrow’s workout the evening before. Pull down to check again." },
       ],

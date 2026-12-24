@@ -17,6 +17,7 @@ class Store {
   openPicker = $state(false);
   /** A day the WOD tab should open on (set by Today's "Tomorrow and the week"). */
   wodOpenOn: string | null = null;
+  wodView = $state<"day" | "week">("day");
   /** undefined: not asked yet. null: signed out. */
   private user = $state<Me | null | undefined>(undefined);
   get me() { return this.user; }
@@ -176,7 +177,7 @@ class Store {
   }
 
   /** Screen state belongs to the session: the next person starts on Today with nothing open. */
-  resetUi() { this.tab = "today"; this.scheduleView = "up"; this.awayOpen = false; this.openPicker = false; }
+  resetUi() { this.tab = "today"; this.scheduleView = "up"; this.wodView = "day"; this.awayOpen = false; this.openPicker = false; }
 
   /** Forget everything that belongs to the last user, however the session ended (a phone can be shared). */
   private async endSession() {
