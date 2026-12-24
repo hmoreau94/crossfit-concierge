@@ -23,6 +23,16 @@ def configure_logging() -> None:
     lg.propagate = False
 
 
+class WebFiles(StaticFiles):
+    """The built PWA. Without these headers phones and Cloudflare guess how long to keep a file, and a release arrives late."""
+
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        # /assets/ names carry a hash of the content; everything else (page, sw.js, manifest) is checked on every use
+        r.headers["cache-control"] = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+        return r
+
+
 ROUTERS = [routes_auth.router, routes_rules.router, routes_away.router, routes_week.router, routes_wod.router, routes_timetable.router,
            routes_calendar.router, routes_health.router]
 
@@ -50,7 +60,7 @@ def create_app(services: Services | None = None, run_scheduler: bool = False) ->
         app.include_router(r)
     web = Path(__file__).parent.parent / "web"
     if web.exists():
-        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+        app.mount("/", WebFiles(directory=web, html=True), name="web")
     return app
 
 

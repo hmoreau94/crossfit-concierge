@@ -35,11 +35,11 @@
 
   onMount(() => {
     app.start();
-    const back = () => (app.me === undefined ? app.start() : app.loadAll());
+    const back = () => app.resume();
     // Coming back to the app (unlock the phone, switch apps): refresh, and look for a new version.
     const resume = () => {
       if (document.visibilityState !== "visible") return;
-      if (app.me) app.loadAll();
+      app.resume();
       sw()?.getRegistration().then((r) => r?.update()).catch(() => {});
     };
     window.addEventListener("online", back);
