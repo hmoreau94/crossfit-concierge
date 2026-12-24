@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.7
+
+- New: how to add the app to your Home Screen, shown when you join and in Profile.
+- New: forgot your password? The person who invited you can send you a link to choose a new one. Your classes and Deciplus login stay.
+- Better: invites come with a short message, and the join page says what the app does.
+- Fix: opening an invite you've already used now lets you sign in.
+
 ## 0.6.6
 
 - New: WOD can show the whole week in one list. Tap Whole week at the top.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crossfit-concierge"
-version = "0.6.6"
+version = "0.6.7"
 description = "Self-hosted auto-booking and WOD app for a CrossFit gym on Deciplus"
 requires-python = ">=3.11"
 dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "requests>=2.32", "apscheduler>=3.10", "cryptography>=43", "tzdata"]
