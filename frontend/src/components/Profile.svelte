@@ -2,22 +2,27 @@
   import { tick } from "svelte";
   import Sheet from "./Sheet.svelte";
   import Connect from "./Connect.svelte";
+  import HomeScreen from "./HomeScreen.svelte";
   import WorkoutControls from "./WorkoutControls.svelte";
   import { api } from "../lib/api";
   import type { Admin } from "../lib/types";
   import { app } from "../lib/state.svelte";
   import { fmtDay } from "../lib/format";
   import { LEVEL_HELP } from "../lib/levels";
+  import { installed } from "../lib/install";
+  import { shareText } from "../lib/share";
   import { addToCalendar, copyCalendarLink, preloadCalendar } from "../lib/calendar";
   let { onclose }: { onclose: () => void } = $props();
   const h = $derived(app.health);
   const tone = $derived(h?.level === "ok" || !h ? "ok" : h.level);
   let admin = $state<Admin | null>(null);
   let inviteEmail = $state("");
-  let link = $state("");
+  /** The one-time link just made, for an invite or a new password. */
+  let link = $state<{ title: string; url: string; message: string } | null>(null);
+  let shareBtn: HTMLElement | undefined = $state();
   let current = $state("");
   let next = $state("");
-  let view = $state<"main" | "connect" | "password" | "members" | "calendar">("main");
+  let view = $state<"main" | "connect" | "password" | "members" | "calendar" | "home">("main");
   let heading: HTMLElement | undefined = $state();
   let first = true;
   // Each sub-view replaces the button that opened it: put focus on its heading so it isn't lost behind the sheet.
@@ -29,11 +34,20 @@
   async function invite(e: Event) {
     e.preventDefault();
     const r = await app.guard(() => api.newInvite(inviteEmail));
-    if (r) { link = r.url; inviteEmail = ""; admin = await api.admin(); }
+    if (!r) return;
+    inviteEmail = "";
+    showLink("Invite for " + r.email, r.url, `Join me on Crossfit Concierge 🏋️\nIt books your weekly classes as soon as they open, and shows the workout of the day.\n\nHave your Deciplus email and password ready, then create your account here (the link works once, for 7 days):\n${r.url}`);
+    admin = await api.admin();
   }
-  async function share() {
-    if (navigator.share) await navigator.share({ title: "Crossfit Concierge", url: link }).catch(() => {});
-    else { await navigator.clipboard?.writeText(link); app.toast("Link copied."); }
+  async function reset(id: number, name: string) {
+    const r = await app.guard(() => api.resetLink(id));
+    if (r) showLink("New password link for " + name, r.url, `Here’s your link to choose a new Crossfit Concierge password (it works once, for 24 hours):\n${r.url}`);
+  }
+  /** The link shows under the list: focus its button, which also scrolls it into view. */
+  async function showLink(title: string, url: string, message: string) {
+    link = { title, url, message };
+    await tick();
+    shareBtn?.focus();
   }
   async function revoke(code: string) { await app.guard(() => api.revokeInvite(code)); admin = await api.admin(); }
   async function remove(id: number, name: string) {
@@ -67,19 +81,25 @@
     <button class="btn g" onclick={copyCalendarLink}>Copy link</button>
     <p class="s" style="margin-top:12px">On Android or Google Calendar, copy the link, then choose “From URL” when adding a calendar.</p>
     <button class="btn g" onclick={() => (view = "main")}>Back</button>
+  {:else if view === "home"}
+    <h2 tabindex="-1" bind:this={heading}>Add to your Home Screen</h2>
+    <p class="s" style="margin-bottom:14px">Open the app like any other, full screen, and see your schedule even offline.</p>
+    <HomeScreen />
+    <button class="btn g" onclick={() => (view = "main")}>Back</button>
   {:else if view === "members"}
     <h2 tabindex="-1" bind:this={heading}>Members and invites</h2>
     {#if admin}
       <div class="card">
         {#each admin.users as u}
-          <div class="row"><div class="grow"><div class="t">{u.name}{u.is_admin ? " (admin)" : ""}</div><div class="s">{u.email}</div><div class="s">{u.has_deciplus ? "Connected" : "No Deciplus yet"}</div></div>
+          <div class="row"><div class="grow"><div class="t">{u.name}{u.is_admin ? " (admin)" : ""}</div><div class="s">{u.email}</div><div class="s">{u.has_deciplus ? "Connected" : "No Deciplus yet"}</div>
+            {#if u.id !== app.me?.id}<button class="link reset" aria-label="Reset password for {u.name}" onclick={() => reset(u.id, u.name)}>Reset password</button>{/if}</div>
             {#if u.id !== app.me?.id}<button class="btn g sm" onclick={() => remove(u.id, u.name)}>Remove</button>{/if}</div>
         {/each}
         {#each admin.invites as i}
           <div class="row"><div class="grow"><div class="t">{i.email}</div><div class="s">Invite waiting</div></div><button class="btn g sm" onclick={() => revoke(i.code)}>Cancel</button></div>
         {/each}
         <form class="row" onsubmit={invite}><input type="email" placeholder="friend@email.com" bind:value={inviteEmail} required /><button class="btn sm">Invite</button></form>
-        {#if link}<div class="row"><div class="grow s" style="word-break:break-all">{link}</div><button class="btn sm" onclick={share}>Share</button></div>{/if}
+        {#if link}{const l = $derived(link)}<div class="row"><div class="grow"><div class="t">{l.title}</div><div class="s" style="word-break:break-all">{l.url}</div></div><button class="btn sm" bind:this={shareBtn} onclick={() => shareText(l.message, "Message copied.", "Could not share the link. Try again.")}>Share</button></div>{/if}
       </div>
     {/if}
     <button class="btn g" onclick={() => (view = "main")}>Back</button>
@@ -120,6 +140,9 @@
     </div>
 
     <div class="lbl sec"><span>Account</span></div>
+    {#if !installed()}
+      <div class="card tight"><button class="row btnrow" onclick={() => (view = "home")}><div class="grow"><div class="t">Add to your Home Screen</div><div class="s">Open it like any other app</div></div><span class="s" aria-hidden="true">›</span></button></div>
+    {/if}
     <button class="btn g" style="margin-top:4px" onclick={() => (view = "password")}>Change password</button>
     <button class="btn g" onclick={out}>Sign out</button>
     {#if app.me?.has_deciplus}<button class="btn del" onclick={forget}>Forget my Deciplus login</button>{/if}

@@ -46,7 +46,7 @@ One process, one SQLite file.
 - `concierge/db.py` and `concierge/migrations/*.sql`: plain SQL migrations applied at startup and recorded in `schema_migrations`.
 - `concierge/routes_*.py`: thin FastAPI routers. `services.py` holds the wiring so tests can inject a fake clock and fake fetchers.
 
-Multi-user, invite only. Sign-in is the app's own (email + scrypt-hashed password, 30-day cookie session stored hashed). The first start prints a one-time admin invite link in the log; admins invite others from Profile. Each member connects their own Deciplus login in the app: checked read-only, stored Fernet-encrypted (key in `data/secret.key` or `CONCIERGE_SECRET_KEY`). Rules, away dates, calendar feed and schedule snapshots are per user; the sync and engine loop run per user and one user's failure never affects another.
+Multi-user, invite only. Sign-in is the app's own (email + scrypt-hashed password, 30-day cookie session stored hashed). The first start prints a one-time admin invite link in the log; admins invite others from Profile, and send a one-time link (24 h) to a member who forgot their password. Each member connects their own Deciplus login in the app: checked read-only, stored Fernet-encrypted (key in `data/secret.key` or `CONCIERGE_SECRET_KEY`). Rules, away dates, calendar feed and schedule snapshots are per user; the sync and engine loop run per user and one user's failure never affects another.
 
 Members' Deciplus passwords live only encrypted in the database. They are never committed, logged or returned by the API.
 

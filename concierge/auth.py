@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 COOKIE = "cc_session"
 SESSION_DAYS = 30
 INVITE_DAYS = 7
+RESET_HOURS = 24
 MIN_PASSWORD = 10
 _DUMMY = None
 
@@ -84,13 +85,26 @@ def create_invite(db, email: str | None, name: str | None, is_admin: bool = Fals
     return code
 
 
+def create_reset(db, user) -> str:
+    """A one-time link to choose a new password: an invite tied to an account that already has one. It replaces any earlier link."""
+    db.execute("DELETE FROM invites WHERE user_id = ? AND used = 0", (user["id"],))
+    return create_invite(db, user["email"], user["name"], user_id=user["id"], days=0, hours=RESET_HOURS)
+
+
+def set_password(db, user_id: int, password_hash: str) -> None:
+    """Every device is signed out, and a reset link still waiting stops working."""
+    db.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+    db.execute("DELETE FROM invites WHERE user_id = ? AND used = 0", (user_id,))
+    end_all_sessions(db, user_id)
+
+
 def get_invite(db, code: str):
     row = db.execute("SELECT * FROM invites WHERE code = ? AND used = 0", (code,)).fetchone()
     return row if row and row["expires_at"] >= _now().isoformat() else None
 
 
 def pending_invites(db) -> list:
-    return db.execute("SELECT * FROM invites WHERE used = 0 AND email IS NOT NULL AND expires_at >= ? ORDER BY created_at",
+    return db.execute("SELECT * FROM invites WHERE used = 0 AND email IS NOT NULL AND user_id IS NULL AND expires_at >= ? ORDER BY created_at",
                       (_now().isoformat(),)).fetchall()
 
 

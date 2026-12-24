@@ -83,6 +83,12 @@ def _set_cookie(resp: Response, token: str) -> None:
                     secure=settings.PUBLIC_URL.startswith("https://"), path="/")
 
 
+def _resets(s, inv):
+    """The account a password reset link is for, or None for an invite (the first admin's adopts an account without a password)."""
+    user = store.get_user(s.db, inv["user_id"]) if inv["user_id"] else None
+    return user if user and user["password_hash"] else None
+
+
 def me_out(s, user) -> dict:
     return {"authenticated": True, "id": user["id"], "name": user["name"], "email": user["email"],
             "is_admin": bool(user["is_admin"]), "has_deciplus": store.has_credentials(user),
@@ -131,7 +137,7 @@ def invite_info(code: str, s=Depends(svc)):
     inv = auth.get_invite(s.db, code)
     if inv is None:
         raise ApiError(404, "invite_invalid", "This invite doesn’t work", "It may have been used or expired. Ask for a new one.")
-    return {"email": inv["email"], "name": inv["name"], "is_admin": bool(inv["is_admin"])}
+    return {"email": inv["email"], "name": inv["name"], "is_admin": bool(inv["is_admin"]), "reset": _resets(s, inv) is not None}
 
 
 @router.post("/invites/{code}/accept")
@@ -150,7 +156,10 @@ def accept_invite(code: str, body: AcceptIn, response: Response, s=Depends(svc))
     if claimed.rowcount != 1:
         raise ApiError(404, "invite_invalid", "This invite doesn’t work", "It may have been used or expired. Ask for a new one.")
     try:
-        if inv["user_id"]:  # first admin invite adopts the account that existed before sign-in
+        if resets := _resets(s, inv):  # only the password changes: name, role, classes and Deciplus login stay
+            auth.set_password(s.db, resets["id"], h)
+            user = store.get_user(s.db, resets["id"])
+        elif inv["user_id"]:  # first admin invite adopts the account that existed before sign-in
             user = store.adopt_user(s.db, inv["user_id"], email, body.name, h, bool(inv["is_admin"]))
         else:
             if store.user_by_email(s.db, email):
@@ -199,9 +208,7 @@ def remove_deciplus(s=Depends(svc), user=Depends(current_user)):
 def change_password(body: PasswordIn, request: Request, s=Depends(svc), user=Depends(current_user)):
     if not auth.verify_password(body.current, user["password_hash"]):
         raise ApiError(422, "bad_password", "Wrong password", "Your current password isn’t right.", "current")
-    s.db.execute("UPDATE users SET password_hash = ? WHERE id = ?", (auth.hash_password(body.new), user["id"]))
-    s.db.commit()
-    auth.end_all_sessions(s.db, user["id"])  # other devices sign out
+    auth.set_password(s.db, user["id"], auth.hash_password(body.new))  # other devices sign out
     r = Response(status_code=204)
     _set_cookie(r, auth.create_session(s.db, user["id"]))
     return r
@@ -231,6 +238,15 @@ def revoke_invite(code: str, s=Depends(svc), admin=Depends(admin_user)):
     s.db.execute("DELETE FROM invites WHERE code = ? AND used = 0", (code,))
     s.db.commit()
     return Response(status_code=204)
+
+
+@router.post("/admin/users/{user_id}/reset", status_code=201)
+def reset_link(user_id: int, s=Depends(svc), admin=Depends(admin_user)):
+    """A one-time link the admin sends to a member who forgot their password. The current one works until the link is used."""
+    user = store.get_user(s.db, user_id)
+    if user is None or not user["password_hash"]:
+        raise ApiError(404, "not_found", "Member not found", "That member doesn’t exist any more.")
+    return {"url": f"{settings.PUBLIC_URL}/#/reset/{auth.create_reset(s.db, user)}"}
 
 
 @router.delete("/admin/users/{user_id}", status_code=204)

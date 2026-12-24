@@ -41,7 +41,7 @@ Drive it with the browser tool at an iPhone viewport (390x844), screenshots to `
 1. Sign in as admin: Schedule > Upcoming shows decisions per weekly class; set away dates (first day today, last day required; with a booked class inside, the popup offers to keep or cancel it) and remove them; Profile > Add to calendar.
 2. Schedule > Every week: tap a weekly class to edit or remove it; Add a weekly class opens the picker, tap a slot to add one; try an invalid time.
 3. WOD: levels, kg/lb, a day with no WOD (after 27 Dec), a closed day (24-25 Dec).
-4. Profile: add a warm-up (admin), invite someone, change password.
+4. Profile: add a warm-up (admin), invite someone, reset a member's password (open the link in another browser), change password, Add to your Home Screen (hidden once installed).
 5. Sign out, sign in as member: onboarding, then connect Deciplus.
 6. Offline: turn the network off after loading, check the banner and that edits are disabled.
 7. Safe areas, dark mode, focus in sheets, text sizes.

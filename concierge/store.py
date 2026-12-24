@@ -63,6 +63,7 @@ def adopt_user(db: sqlite3.Connection, user_id: int, email: str, name: str, pass
 
 def delete_user(db: sqlite3.Connection, user_id: int) -> None:
     db.execute("DELETE FROM users WHERE id = ?", (user_id,))  # rules, bookings, sessions, snapshots cascade
+    db.execute("DELETE FROM invites WHERE user_id = ?", (user_id,))  # no cascade here, and SQLite can give this id to the next member
     db.execute("DELETE FROM sync_state WHERE key LIKE ?", (f"u{user_id}:%",))
     db.commit()
 

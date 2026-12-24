@@ -29,7 +29,7 @@ nav svg{width:22px;height:22px}
 .lbl button{border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;min-height:44px;padding:0 4px;cursor:pointer}
 .row{display:flex;align-items:center;gap:12px;min-height:56px}
 .row+.row{border-top:1px solid var(--line)}
-.grow{flex:1;min-width:0}.t{font-weight:600}.s{color:var(--mut);font-size:14px}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}.t{font-weight:600}.s{color:var(--mut);font-size:14px}
 .pill{font-size:13px;padding:5px 10px;border-radius:99px;font-weight:600;white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
 .ok{background:var(--okbg);color:var(--ok)}.wl,.warn{background:var(--warnbg);color:var(--warn)}.skip,.grey{background:var(--greybg);color:var(--grey)}.bad{background:var(--badbg);color:var(--bad)}.info{background:var(--infobg);color:var(--info)}
 .date{width:46px;text-align:center;line-height:1.05}.date small{display:block;color:var(--mut);font-size:12px;text-transform:uppercase;font-weight:600}.date strong{font-size:24px;letter-spacing:-.03em}
@@ -219,7 +219,7 @@ h1{font-size:28px;letter-spacing:-.035em}
 .setup .steps{display:flex;gap:8px;list-style:none;padding:0;margin:0}
 .setup .steps li{flex:1;height:5px;border-radius:9px;background:color-mix(in srgb,var(--mut) 30%,transparent)}
 .setup .steps li.done,.setup .steps li.now{background:var(--acc)}.setup .steps li.now{opacity:.55}
-.setup form h2{margin:0;font-size:28px;letter-spacing:-.035em;line-height:1.1}.setup .units{margin:0}.how{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.setup form h2{margin:0;font-size:28px;letter-spacing:-.035em;line-height:1.1}.setup .units{margin:0}.how{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}.how .ic{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.how .mail{display:inline-block;max-width:100%;overflow-wrap:anywhere}.how+h3{margin:18px 0 8px}.how+.btn.g{margin-top:16px}.link.reset{padding:0;margin-bottom:-6px;font-size:14px}
 .help dl{margin:12px 0 0}.help dt{font-weight:650;margin-top:14px}.help dd{margin:4px 0 0;color:var(--mut);font-size:15px}
 .setup .chips,.sheet .chips{flex-wrap:wrap;overflow:visible;mask-image:none}
 

@@ -32,7 +32,10 @@
   // Offline, the saved age is the age at saving time: the banner says it instead.
   const caption = $derived(app.tab === "today" ? today() : app.tab === "schedule" && app.week && !app.offline ? ago(app.week.age_minutes) : "");
 
-  const inviteCode = $derived.by(() => location.hash.match(/^#\/invite\/([\w-]+)/)?.[1] ?? null);
+  /** The invite or password reset link the app was opened with, until it is used or put aside. */
+  const readLink = () => location.hash.match(/^#\/(invite|reset)\/([\w-]+)/);
+  let link = $state.raw(readLink());
+  function dropLink() { history.replaceState(null, "", location.pathname); link = null; }
   const initial = $derived((app.me?.name ?? "?").slice(0, 1).toUpperCase());
 
   // The tabs share one scroller: each one opens at its top, and tapping the current tab goes back up.
@@ -62,10 +65,12 @@
   });
 </script>
 
+<svelte:window onhashchange={() => (link = readLink())} />
+
 {#if app.me === undefined}
   <div id="app" class="auth"><p class="s">{app.offline ? "You’re offline. Reconnect to sign in." : "Loading…"}</p></div>
-{:else if !app.me}
-  <Auth code={inviteCode} />
+{:else if !app.me || link?.[1] === "reset"}<!-- a reset link also works where the member is still signed in: they may be locked out of the Home Screen app -->
+  {#key link}<Auth code={link?.[2]} reset={link?.[1] === "reset"} ondone={dropLink} />{/key}
 {:else if !app.setupDone() && (app.health || !app.loading)}
   <Setup />
 {:else}

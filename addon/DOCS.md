@@ -24,5 +24,6 @@ The app listens on port 8099 inside Home Assistant. Expose it with a public host
 Deciplus logins are **not** app options any more. Each member enters their own inside the app, where it is checked read-only and stored encrypted (key in `/data/secret.key`, back it up with the add-on).
 
 1. Start the app and open its **Log** tab. The first start prints a line `FIRST SETUP: open https://…/#/invite/<code>`. Open that link (valid 1 hour) to create the admin account. Every start prints a new link and cancels the old one, so if it expired, restart the add-on.
-2. In the app, Profile > Invite adds a friend: you get a one-time link (valid 7 days) to share by message.
-3. Each member opens their link, picks a password, then connects their Deciplus account.
+2. In the app, Profile > Members and invites adds a friend: you get a one-time link (valid 7 days) to share by message.
+3. Each member opens their link, picks a password, adds the app to their Home Screen, then connects their Deciplus account there.
+4. If a member forgets their password, Profile > Members and invites > Reset password gives you a one-time link (valid 24 hours) to send them. Their classes and Deciplus login stay.
