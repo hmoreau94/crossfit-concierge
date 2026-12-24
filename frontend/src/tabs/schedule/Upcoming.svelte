@@ -29,10 +29,10 @@
   <Skeleton kind="rows" n={4} />
 {:else}
   <!-- While away, the banner above says it and holds the button. -->
-  {#if app.pause.state !== "active" && (app.rules.length || all.length)}
+  {#if app.pause.state !== "active" && app.rules.length}
   <section class="card" aria-labelledby="st-h">
-    <h2 id="st-h" class="h-s">{app.rules.length ? "Auto-booking is on" : "No weekly classes yet"}</h2>
-    <div class="s">{app.rules.length ? "The app books your weekly classes as soon as the gym opens them." : "Add the classes you want booked every week, in Every week."}</div>
+    <h2 id="st-h" class="h-s">Auto-booking is on</h2>
+    <div class="s">The app books your weekly classes as soon as the gym opens them.</div>
     {#if all.length}
       <div class="cnt"><span><b>{booked}</b> booked</span>{#if planned}<span><b>{planned}</b> to book</span>{/if}{#if wait}<span><b>{wait}</b> waitlist</span>{/if}{#if failed}<span><b>{failed}</b> not booked</span>{/if}</div>
     {/if}

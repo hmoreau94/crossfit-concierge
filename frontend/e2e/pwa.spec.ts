@@ -36,6 +36,7 @@ test("offline: the app opens on the saved schedule, says so, and recovers", asyn
   await expect(banner(page)).toBeVisible();
   await expect(page.locator(".nextbar")).toBeVisible(); // the saved next class
   await nav(page).getByRole("button", { name: "Schedule" }).tap();
+  await expect(page.locator("header").getByText(/^Updated/)).toHaveCount(0); // a saved answer does not know its age
   await page.getByRole("tab", { name: "Every week" }).tap();
   await expect(page.getByRole("button", { name: "Add a weekly class" })).toBeDisabled();
   await context.setOffline(false);

@@ -267,6 +267,16 @@ test("while away, each screen says it once", async ({ page }) => {
   await expect(page.getByText("Nothing booked")).toHaveCount(0);
 });
 
+test("before going away, each screen gives the dates once", async ({ page }) => {
+  await page.route("**/api/pause", (r) => r.fulfill({ json: { state: "upcoming", from: "2026-12-24", to: "2027-01-03" } }));
+  await page.reload();
+  for (const name of ["Today", "Schedule", "WOD"]) {
+    await tab(page, name);
+    await expect(page.getByText(/Away from/)).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /away dates/ })).toHaveCount(1);
+  }
+});
+
 test("the long help sheet opens at its title", async ({ page }) => {
   await tab(page, "Schedule");
   await page.getByRole("button", { name: "Help for this screen" }).tap();

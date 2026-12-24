@@ -70,7 +70,7 @@
     <div class="grow">
       <div class="t" id="next-h">{label(next.e)}</div>
       <div class="s">{when(next.at)}{#if left !== null}{" · "}{left === 0 ? "Full" : left + "/" + next.e.capacity + " spots"}{/if}</div>
-      {#if next.e.note && next.e.status !== "would_waitlist"}<div class="s">{next.e.note}</div>{/if}
+      {#if next.e.note && !(next.e.status === "would_waitlist" && left === 0)}<div class="s">{next.e.note}</div>{/if}
     </div>
     <span class="pill {tone}"><span aria-hidden="true">{tone === "ok" ? "✓" : "⏳"}</span>{txt}</span>
   </section>

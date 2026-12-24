@@ -28,7 +28,8 @@
   const dot = $derived(app.offline ? "warn" : app.health?.level === "ok" || !app.health ? "" : app.health.level);
   const dotLabel = $derived(dot === "bad" ? "needs attention" : dot === "warn" ? "delayed" : "all good");
   const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const caption = $derived(app.tab === "today" ? today() : app.tab === "schedule" && app.week ? ago(app.week.age_minutes) : "");
+  // Offline, the saved age is the age at saving time: the banner says it instead.
+  const caption = $derived(app.tab === "today" ? today() : app.tab === "schedule" && app.week && !app.offline ? ago(app.week.age_minutes) : "");
 
   const inviteCode = $derived.by(() => location.hash.match(/^#\/invite\/([\w-]+)/)?.[1] ?? null);
   const initial = $derived((app.me?.name ?? "?").slice(0, 1).toUpperCase());
