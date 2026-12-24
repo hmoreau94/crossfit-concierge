@@ -18,7 +18,7 @@ Fresh start. The old repo keeps running untouched until the new one has proven i
 - **SQLite** in the add-on's /data (backed up by HA snapshots). Replaces users.yaml, artifacts/*.json, .program_sent markers: no more commits from CI.
 - **Built-in scheduler** (APScheduler): books at the exact bookable_at time, fetches WODs on Sunday/Monday, no cron, no GitHub minutes.
 - **Frontend**: small Svelte (or React) PWA, served by the same FastAPI. No separate deploy.
-- **Remote access**: existing Cloudflare Tunnel on own domain. Friends only need a URL. No Cloudflare Access in front: the app's own login protects everything.
+- **Remote access**: existing Cloudflare Tunnel on own domain. Friends only need a URL. The app's own login protects everything.
 - **Notifications**: Web Push (works on iOS 16.4+ once installed to home screen). Telegram optional, off by default.
 
 ## Screens (3 tabs)
@@ -106,5 +106,5 @@ Sampled 14 days live (2026-12-21 to 2027-01-03, track 817657, sections=all):
 
 ## Exposing the app (Cloudflare Zero Trust dashboard)
 1. Networks > Tunnels > the existing tunnel > Public hostname > add the app's hostname -> HTTP, http://<app-hostname>:8099 (the hostname is shown on the app's Info page).
-2. No Cloudflare Access application on the hostname: the app's own invite login protects it, and Access would block the calendar feed (calendar apps can't sign in to it).
+2. No extra access policy on the hostname: the app's own invite login protects it, and a login wall in front would block the calendar feed (calendar apps can't sign in to it).
 3. Do not reuse any existing webhook URL.
