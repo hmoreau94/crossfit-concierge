@@ -27,8 +27,9 @@
 
   const dot = $derived(app.offline ? "warn" : app.health?.level === "ok" || !app.health ? "" : app.health.level);
   const dotLabel = $derived(dot === "bad" ? "needs attention" : dot === "warn" ? "delayed" : "all good");
-  const today = () => new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-  const caption = $derived(app.offline ? "Offline: showing saved data" : app.tab === "today" ? today() : app.tab === "schedule" && app.week ? ago(app.week.age_minutes) : "");
+  const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  // Offline, the saved age is the age at saving time: the banner says it instead.
+  const caption = $derived(app.tab === "today" ? today() : app.tab === "schedule" && app.week && !app.offline ? ago(app.week.age_minutes) : "");
 
   const inviteCode = $derived.by(() => location.hash.match(/^#\/invite\/([\w-]+)/)?.[1] ?? null);
   const initial = $derived((app.me?.name ?? "?").slice(0, 1).toUpperCase());
@@ -62,7 +63,7 @@
   <header>
     <div>
       <h1>{TAB_LABELS[app.tab]}</h1>
-      <div class={["cap", (app.offline || (app.tab === "schedule" && app.week?.stale)) && "stale"]}>{caption}</div>
+      <div class={["cap", app.tab === "schedule" && app.week?.stale && "stale"]}>{caption}</div>
     </div>
     <div class="hbtns">
     <button class="avatar help" aria-label="Help for this screen" onclick={() => (help = true)}>?</button>

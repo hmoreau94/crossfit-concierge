@@ -19,7 +19,7 @@
       title.id ||= "sheet-title-" + Math.random().toString(36).slice(2, 8);
       panel.setAttribute("aria-labelledby", title.id);
     } else panel.setAttribute("aria-label", "Dialog");
-    (panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel).focus();
+    (panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel).focus({ preventScroll: true });  // the first control can be at the end of a long sheet
     return () => {
       behind.forEach((el) => el.removeAttribute("inert"));
       if (opener?.isConnected) opener.focus();

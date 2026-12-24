@@ -41,10 +41,10 @@ export const ruleText = (r: { type: string; exact_name: string | null }) => (r.e
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "Sat 2 Jan", with the year ("Sat 2 Jan 2027") when asked. */
+/** "Sat 2 Jan" (day and month never split over two lines), with the year ("Sat 2 Jan 2027") when asked. */
 export function fmtDay(iso: string, year = false): string {
   const d = parseDay(iso);
-  return `${DAY_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS[d.getMonth()]}${year ? " " + d.getFullYear() : ""}`;
+  return `${DAY_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()}\u00a0${MONTHS[d.getMonth()]}${year ? " " + d.getFullYear() : ""}`;
 }
 
 /** Days from first to last, both included (same day = 1). */

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { app } from "../lib/state.svelte";
-  import { addDays, fmtDay, isoToday } from "../lib/format";
+  import { fmtDay } from "../lib/format";
 
   const p = $derived(app.pause);
-  const lastDay = $derived(p.to === isoToday());
 </script>
 
 {#snippet warnIcon()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>{/snippet}
 {#snippet infoIcon()}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>{/snippet}
+{#snippet away(text: string)}<div class="banner info away" role="status"><b class="grow">{text}</b><button class="link" aria-label="Edit away dates" onclick={() => (app.awayOpen = true)}>Edit</button></div>{/snippet}
 
 {#if app.updateReady}
   <div class="banner info" role="status">{@render infoIcon()}<div><b>Update available</b>A new version of the app is ready.<br /><button class="act" onclick={() => app.applyUpdate()}>Update now</button></div></div>
@@ -23,7 +23,7 @@
   <div class="banner warn" role="status">{@render warnIcon()}<div><b>{app.health.title}</b>{app.health.message ?? "Deciplus isn’t answering. We’ll keep trying. Nothing for you to do."}</div></div>
 {/if}
 {#if p.state === "active" && p.to}
-  <div class="banner warn" role="status">{@render warnIcon()}<div><b>You’re away until {fmtDay(p.to)}</b>{lastDay ? "Today is your last day away. Booking starts again tomorrow." : `Nothing is booked until then. Booking starts again ${fmtDay(addDays(p.to, 1))}.`}<br /><button class="act" onclick={() => (app.awayOpen = true)}>Edit dates</button></div></div>
+  {@render away(`You’re away until ${fmtDay(p.to)}`)}
 {:else if p.state === "upcoming" && p.from && p.to}
-  <div class="banner info" role="status">{@render infoIcon()}<div><b>Away from {fmtDay(p.from)}</b>No classes booked from {fmtDay(p.from)} to {fmtDay(p.to)}, both days included.<br /><button class="act" onclick={() => (app.awayOpen = true)}>Edit dates</button></div></div>
+  {@render away(`Away from ${fmtDay(p.from)} to ${fmtDay(p.to)}`)}
 {/if}

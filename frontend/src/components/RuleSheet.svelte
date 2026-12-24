@@ -51,7 +51,7 @@
       </div>
     {/if}
   {/if}
-  <div class="s" style="margin:10px 4px 0">If it’s full, we join the waitlist.</div>
+  <div class="s" style="margin:10px 0 0">If it’s full, we join the waitlist.</div>
   <button class="btn" disabled={app.offline} onclick={save}>{rule ? "Save changes" : "Add to my weekly classes"}</button>
   {#if rule}<button class="btn del" disabled={app.offline} onclick={remove}>Remove weekly class</button>{/if}
   <button class="btn g" onclick={onclose}>Cancel</button>

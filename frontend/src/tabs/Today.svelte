@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, addDays, fmtDay, isoToday, mondayOf, parseDay } from "../lib/format";
+  import { DAY_FULL, addDays, isoToday, mondayOf, parseDay } from "../lib/format";
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
   import WorkoutControls from "../components/WorkoutControls.svelte";
@@ -69,26 +69,20 @@
     <div class="nb-time">{next.e.time}</div>
     <div class="grow">
       <div class="t" id="next-h">{label(next.e)}</div>
-      <div class="s">{when(next.at)}{#if left !== null}{" · "}{left === 0 ? "Full" : left + "/" + next.e.capacity + " spots"}{/if}{#if next.e.note}{" · "}{next.e.note}{/if}</div>
+      <div class="s">{when(next.at)}{#if left !== null}{" · "}{left === 0 ? "Full" : left + "/" + next.e.capacity + " spots"}{/if}</div>
+      {#if next.e.note && !(next.e.status === "would_waitlist" && left === 0)}<div class="s">{next.e.note}</div>{/if}
     </div>
     <span class="pill {tone}"><span aria-hidden="true">{tone === "ok" ? "✓" : "⏳"}</span>{txt}</span>
   </section>
-{:else if app.pause.state === "active" && app.pause.to}
-  <section class="card off tight" aria-labelledby="next-h">
-    <h2 id="next-h" class="h-s">You’re away</h2>
-    <p class="s">Until {fmtDay(app.pause.to)}, that day included. Nothing new will be booked.</p>
-    <button class="btn sm" onclick={() => (app.awayOpen = true)}>Edit away dates</button>
-  </section>
-{:else}
+{:else if app.pause.state !== "active"}<!-- away: the banner above already says it -->
   <section class="card off tight" aria-labelledby="next-h">
     <h2 id="next-h" class="h-s">Nothing booked</h2>
-    <p class="s">{app.rules.length ? "No class matches your weekly classes in the next days." : "Add the classes you want booked every week."}</p>
+    <p class="s">{app.rules.length ? "None of your weekly classes is coming up." : "Add the classes you want booked every week."}</p>
     <button class="btn sm" onclick={() => { app.scheduleView = "wk"; app.tab = "schedule"; }}>{app.rules.length ? "See my weekly classes" : "Add a weekly class"}</button>
   </section>
 {/if}
 
-<div class="lbl"><span>Today’s workout</span></div>
-<WorkoutControls />
+<WorkoutControls title="Today’s workout" />
 
 {#if wod?.gym_closed}
   <Empty icon="moon" title="Gym closed today" text="No classes today. See you at the next one." />

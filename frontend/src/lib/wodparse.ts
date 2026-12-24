@@ -9,7 +9,8 @@ export type Line =
 export const KIND: Record<string, string> = { wod: "Workout", strength: "Strength", skill: "Skill", event: "Event" };
 const ORDER: Record<string, number> = { event: 0, wod: 1, strength: 2, skill: 3 };
 
-const QTY = /^\s*(\d+(?:\s?[x×]\s?\d+|[-–+/]\d+)*(?:\s?(?:m|cal|min|s)\b)?)\s+(\S.*)$/i;
+// "5 L/5 R": reps per side count as one quantity.
+const QTY = /^\s*(\d+\s?L\s?\/\s?\d+\s?R\b|\d+(?:\s?[x×]\s?\d+|[-–+/]\d+)*(?:\s?(?:m|cal|min|s)\b)?)\s+(\S.*)$/i;
 const SCHEME = /^(.+?)\s+(\d+(?:-\d+){1,}|\d+\s?[x×]\s?\d+)(?:,\s*(.*))?$/i;
 const TAIL = /^(.+?),\s*(\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?\s?(?:m|km|cal|mi|ft|yd|yds|secs?|mins?|reps?|in|cm)\b)\s*$/i;
 const LOADED = /^([^,]+?),\s*(\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?\s?(?:kg|lbs?)\b.*)$/i; // "Thruster, 43/29 kg"

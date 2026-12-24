@@ -49,8 +49,8 @@ test("Schedule: Upcoming shows the days ahead, away dates sit here", async ({ pa
   await tab(page, "Schedule");
   await expect(page.getByRole("tab", { name: "Upcoming" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Auto-booking is on")).toBeVisible();
-  await expect(page.getByText(/^\d\d:\d\d · /).first()).toBeVisible();
-  await expect(page.getByText("Gym closed. Nothing booked.").first()).toBeVisible(); // a closed day says so and keeps the class time
+  await expect(page.getByText(/^\d\d:\d\d\s·\s/).first()).toBeVisible();
+  await expect(page.locator(".row.up", { hasText: "Gym closed" }).first()).toContainText(/\d\d:\d\d\s·\s/); // a closed day says so and keeps the class time
   await expect(page.getByRole("button", { name: /Set away dates|Edit away dates/ })).toBeVisible();
   await page.getByRole("tab", { name: "Every week" }).tap();
   await expect(page.getByText("Your weekly classes (3)")).toBeVisible();
@@ -113,7 +113,15 @@ test("WOD: days, week arrows and level", async ({ page }) => {
   const masters = page.getByRole("button", { name: "Masters 55+" });
   await masters.tap();
   await expect(masters).toHaveClass(on);
+  await expect(page.getByRole("group", { name: "Level" })).toHaveClass(/scrolled/); // faded on the left too
   await page.getByRole("button", { name: "Rx", exact: true }).tap();
+});
+
+test("WOD: reps per side stay together as one quantity", async ({ page }) => {
+  await tab(page, "WOD");
+  await page.getByRole("button", { name: "THU 24" }).tap();
+  const row = page.locator(".mv", { hasText: "Single Arm Dumbbell Hang Clean & Jerks" }).first();
+  await expect(row.locator("b")).toHaveText("5 L/5 R");
 });
 
 test("WOD: a closed day says so, and still shows the workout the gym posted", async ({ page }) => {
@@ -244,4 +252,48 @@ test("signing out forgets the workouts: the next person starts from the placehol
   await tab(page, "WOD");
   await expect(page.getByRole("button", { name: "WED 23" })).toHaveCount(0);
   await expect(page.getByText("Loading")).toBeVisible();
+});
+
+test("while away, each screen says it once", async ({ page }) => {
+  await page.route("**/api/pause", (r) => r.fulfill({ json: { state: "active", from: "2026-12-20", to: "2026-12-31" } }));
+  await page.route("**/api/week", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), days: [] } }); });
+  await page.reload();
+  for (const name of ["Today", "Schedule", "WOD"]) {
+    await tab(page, name);
+    await expect(page.getByText(/You’re away/)).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Edit away dates" })).toHaveCount(1);
+  }
+  await tab(page, "Today");
+  await expect(page.getByText("Nothing booked")).toHaveCount(0);
+});
+
+test("before going away, each screen gives the dates once", async ({ page }) => {
+  await page.route("**/api/pause", (r) => r.fulfill({ json: { state: "upcoming", from: "2026-12-24", to: "2027-01-03" } }));
+  await page.reload();
+  for (const name of ["Today", "Schedule", "WOD"]) {
+    await tab(page, name);
+    await expect(page.getByText(/Away from/)).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /away dates/ })).toHaveCount(1);
+  }
+});
+
+test("the long help sheet opens at its title", async ({ page }) => {
+  await tab(page, "Schedule");
+  await page.getByRole("button", { name: "Help for this screen" }).tap();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Schedule" })).toBeInViewport();
+});
+
+test("installed on iOS with a short viewport, the tab bar sits at the bottom of the page", async ({ page }) => {
+  // WebKit bug 313800: the page is shorter than the screen by the top inset, and the home indicator is outside it.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } });
+  const gap = () => nav(page).evaluate((el) => Math.round(innerHeight - el.getBoundingClientRect().bottom));
+  expect(await gap()).toBe(24); // full-height page: clear of the home indicator
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { value: true });
+    Object.defineProperty(screen, "height", { value: innerHeight + 59 });
+  });
+  await page.reload();
+  await expect(nav(page)).toBeVisible();
+  expect(await gap()).toBe(6);
 });

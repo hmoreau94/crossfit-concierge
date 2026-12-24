@@ -3,6 +3,11 @@
   import { LEVELS } from "../lib/levels";
   // Level and units: the same two choices on Today, WOD and Profile, kept in the shared store.
   let { title = "" }: { title?: string } = $props();
+  // The row scrolls: bring the chosen level into view, clear of the fade at the edge.
+  function showChosen(el: HTMLElement) {
+    const on = app.level && el.querySelector<HTMLElement>(".on");
+    if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - 28;
+  }
 </script>
 
 <div class="wc">
@@ -13,7 +18,7 @@
       <button class={[app.units === "imperial" && "on"]} aria-pressed={app.units === "imperial"} onclick={() => app.setUnits("imperial")}>lb</button>
     </div>
   </div>
-  <div class="chips tight flt" role="group" aria-label="Level">
+  <div class="chips tight flt" role="group" aria-label="Level" {@attach showChosen} onscroll={(e) => e.currentTarget.classList.toggle("scrolled", e.currentTarget.scrollLeft > 0)}>
     {#each LEVELS as l (l)}<button class={["chip", app.level === l && "on"]} aria-pressed={app.level === l} onclick={() => app.setLevel(l)}>{l}</button>{/each}
   </div>
 </div>
