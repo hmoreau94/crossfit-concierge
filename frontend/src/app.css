@@ -268,6 +268,9 @@ h2[tabindex="-1"]:focus{outline:none}
 .sheet details.card summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
 .legend{list-style:none;margin:0 0 8px;padding:0;font-size:14px;color:var(--mut)}.legend li{padding:4px 0}
 .banner .act{min-height:44px;margin-top:10px}
+/* Away: a state the user chose, so one quiet line. The 44px height comes from .link. */
+.banner.away{align-items:center;padding:0 4px 0 14px;color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent)}
+.banner.away b{font-weight:600}.banner.away .link{padding:0 10px}
 .row.btnrow{width:100%;border-width:0;background:none;text-align:left;padding:0;cursor:pointer}
 
 /* Upcoming rows: at very large text the status pill drops under the class instead of covering it */
