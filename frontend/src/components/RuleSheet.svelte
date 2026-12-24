@@ -13,18 +13,27 @@
   const many = cls.names.length > 1;
   let exact = $state<string | null>(rule?.exact_name ?? null);
 
+  /** The request on its way: a second tap must not send it again, and the sheet stays until the answer. */
+  let busy = $state<"" | "save" | "remove">("");
+  const close = () => { if (!busy) onclose(); };
+
   async function save() {
+    if (busy) return;
+    busy = "save";
     const body = { weekday, time, type: cls.type, exact_name: exact };
     const out = await app.guard(() => (rule ? api.patchRule(rule.id, { exact_name: exact }) : api.addRule(body)));
+    busy = "";
     if (!out) return;
     onclose();
-    app.toast("Added. " + DAY_FULL[weekday].slice(0, 3) + " " + time + " is booked every week.");
+    app.toast((rule ? "Saved. " : "Added. ") + DAY_FULL[weekday].slice(0, 3) + " " + time + " is booked every week.");
     await app.reloadRules();
   }
 
   async function remove() {
-    if (!rule) return;
+    if (!rule || busy) return;
+    busy = "remove";
     const ok = await app.guard(async () => (await api.deleteRule(rule.id), true));
+    busy = "";
     if (!ok) return;
     onclose();
     app.toast("Weekly class removed");
@@ -32,7 +41,7 @@
   }
 </script>
 
-<Sheet {onclose}>
+<Sheet onclose={close}>
   <h2>{rule ? "Your weekly class" : "Add to your weekly classes?"}</h2>
   <div class="s" style="margin-bottom:12px">Every {DAY_FULL[weekday]} at {time} · {cls.type}</div>
   <button class={["opt", !exact && "on"]} aria-pressed={!exact} style="margin-bottom:8px" onclick={() => (exact = null)}>
@@ -52,7 +61,7 @@
     {/if}
   {/if}
   <div class="s" style="margin:10px 0 0">If it’s full, we join the waitlist.</div>
-  <button class="btn" disabled={app.offline} onclick={save}>{rule ? "Save changes" : "Add to my weekly classes"}</button>
-  {#if rule}<button class="btn del" disabled={app.offline} onclick={remove}>Remove weekly class</button>{/if}
-  <button class="btn g" onclick={onclose}>Cancel</button>
+  <button class="btn" disabled={app.offline || !!busy} onclick={save}>{busy === "save" ? (rule ? "Saving…" : "Adding…") : rule ? "Save changes" : "Add to my weekly classes"}</button>
+  {#if rule}<button class="btn del" disabled={app.offline || !!busy} onclick={remove}>{busy === "remove" ? "Removing…" : "Remove weekly class"}</button>{/if}
+  <button class="btn g" disabled={!!busy} onclick={close}>Cancel</button>
 </Sheet>

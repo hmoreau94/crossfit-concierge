@@ -16,6 +16,7 @@
 
   let profile = $state(false);
   let help = $state(false);
+  let main = $state<HTMLElement>();
   let pull = $state({ px: 0, busy: false });
   /** The tab names live here only: a rename is one line. */
   const TAB_LABELS = { today: "Today", schedule: "Schedule", wod: "WOD" } as const;
@@ -33,6 +34,13 @@
 
   const inviteCode = $derived.by(() => location.hash.match(/^#\/invite\/([\w-]+)/)?.[1] ?? null);
   const initial = $derived((app.me?.name ?? "?").slice(0, 1).toUpperCase());
+
+  // The tabs share one scroller: each one opens at its top, and tapping the current tab goes back up.
+  $effect(() => { if (app.tab && main) main.scrollTop = 0; });
+  function goTab(k: typeof app.tab) {
+    if (k === app.tab) main?.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    app.tab = k;
+  }
 
   onMount(() => {
     app.start();
@@ -75,17 +83,17 @@
     </div>
   </header>
 
-  <div class={["ptr", pull.busy && "busy"]} style:height="{pull.px}px" aria-hidden="true">
+  <div class={["ptr", pull.busy && "busy"]} style:height="{pull.px}px" style:transition={pull.px && !pull.busy ? "none" : null} aria-hidden="true">
     <span class="spin" style:opacity={Math.min(1, pull.px / 70)} style:transform="rotate({pull.px * 4}deg)"></span>
   </div>
-  <main {@attach pullToRefresh({ onrefresh: () => app.pullRefresh(), onpull: (px, busy) => (pull = { px, busy }) })}>
+  <main bind:this={main} {@attach pullToRefresh({ onrefresh: () => app.pullRefresh(), onpull: (px, busy) => (pull = { px, busy }) })}>
     <Banners />
     {#if app.tab === "today"}<Today />{:else if app.tab === "schedule"}<Schedule />{:else}<Wod />{/if}
   </main>
 
   <nav aria-label="Main">
     {#each tabs as t}
-      <button class={[app.tab === t.k && "on"]} aria-current={app.tab === t.k ? "page" : undefined} onclick={() => (app.tab = t.k)}>
+      <button class={[app.tab === t.k && "on"]} aria-current={app.tab === t.k ? "page" : undefined} onclick={() => goTab(t.k)}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
         {TAB_LABELS[t.k]}
       </button>
@@ -95,6 +103,6 @@
   {#if help}<Help tab={app.tab} onclose={() => (help = false)} />{/if}
   {#if app.awayOpen}<Away onclose={() => (app.awayOpen = false)} />{/if}
   {#if profile}<Profile onclose={() => (profile = false)} />{/if}
-  <div class={["toast", app.toastText && "on"]} role="status" aria-live="polite" aria-atomic="true">{app.toastText}</div>
+  <div class={["toast", app.toastOn && "on"]} role="status" aria-live="polite" aria-atomic="true">{app.toastText}</div>
 </div>
 {/if}
