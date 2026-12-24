@@ -25,7 +25,7 @@ nav svg{width:22px;height:22px}
 .lbl{font-size:13px;color:var(--mut);margin:22px 6px 4px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .lbl button{border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;min-height:44px;padding:0 4px;cursor:pointer}
 .row{display:flex;align-items:center;gap:12px;min-height:56px}
-.row+.row{border-top:1px solid var(--line);margin-top:2px;padding-top:2px}
+.row+.row{border-top:1px solid var(--line)}
 .grow{flex:1;min-width:0}.t{font-weight:600}.s{color:var(--mut);font-size:14px}
 .pill{font-size:13px;padding:5px 10px;border-radius:99px;font-weight:600;white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
 .ok{background:var(--okbg);color:var(--ok)}.wl,.warn{background:var(--warnbg);color:var(--warn)}.skip,.grey{background:var(--greybg);color:var(--grey)}.bad{background:var(--badbg);color:var(--bad)}.info{background:var(--infobg);color:var(--info)}
@@ -147,7 +147,7 @@ h1{font-size:28px;letter-spacing:-.035em}
 .card{padding:14px 16px;border-radius:20px;margin:10px 0}
 .lbl{font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin:18px 4px 2px}
 .lbl button{font-size:13px;text-transform:none;letter-spacing:0}
-.row{min-height:52px;gap:12px}
+.row{min-height:52px;gap:12px;padding:6px 0}
 .t{font-weight:600;font-size:15.5px;letter-spacing:-.01em}.s{font-size:13px}
 .date{width:44px}.date small{font-size:11px;letter-spacing:.05em}.date strong{font-size:21px}
 .pill{font-size:12px;padding:4px 9px}
@@ -174,7 +174,7 @@ h1{font-size:28px;letter-spacing:-.035em}
 .days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(40px,1fr);gap:6px;mask-image:none;overflow:visible;padding:2px 0 8px}
 .d{width:auto;min-height:56px;padding:6px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .d .dots{display:flex;gap:3px;height:5px}.d .dots i{position:static;margin:0;width:5px;height:5px;border-radius:50%;background:var(--acc)}.d.on .dots i{background:var(--ondark)}
-.chips.flt{gap:6px;padding-right:28px}.chips.flt .chip{padding:0 10px;background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mut) 40%,transparent)}
+@media(max-width:380px){.chips.flt .chip.chip{padding:0 12px}}.chips.flt{gap:6px;padding-right:28px}.chips.flt .chip{padding:0 10px;background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mut) 40%,transparent)}
 .chips.flt .chip.on{background:var(--accbg);color:var(--acc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
 .chip,.seg.sm button{position:relative}.chip::after,.seg.sm button::after{content:"";position:absolute;inset:-5px -2px}.seg.sm button::after{inset:-8px -2px}
 .opt{background:transparent;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
@@ -250,7 +250,7 @@ h2[tabindex="-1"]:focus{outline:none}
 .posted{margin-top:8px}.posted summary{padding:0 4px;font-size:14px;min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
 
 /* Three tabs: Schedule segments, workout controls, picker, profile sections */
-.seg.main{margin:0 0 10px}.seg.main button{min-height:44px;font-size:15px}
+.seg.main{margin:10px 0}.seg.main button{min-height:44px;font-size:15px}
 .wc{margin:8px 0 6px}.wc-top{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 0 0 4px}.card .wc{margin:0}.card .wc-top{padding:0}
 .wc-t{font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}.wc .seg.sm{margin:0}
 .sheet .wc .chips{flex-wrap:wrap}
@@ -260,7 +260,7 @@ h2[tabindex="-1"]:focus{outline:none}
 .opt:not(.on) .plus{width:28px;height:28px;border-radius:50%;border:2px solid color-mix(in srgb,var(--mut) 60%,transparent);display:grid;place-items:center;color:var(--mut);font-size:18px;line-height:1;flex:none}
 .dayh{font-size:20px;margin:14px 4px 4px;letter-spacing:-.02em}
 .d .mk.hollow{width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;margin:4px auto 2px}
-.d .tdy{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--acc)}.d.on .tdy{background:var(--ondark)}
+.d .tdy{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--acc)}.d.on .tdy{background:var(--ondark)}
 .sheet-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .sheet-h .done{border:0;background:none;color:var(--acc);font-weight:650;font-size:16px;min-height:44px;padding:0 4px;margin:-7px -4px 0 0;cursor:pointer}
 .lbl.sec{margin:20px 4px 10px}

@@ -49,8 +49,8 @@ test("Schedule: Upcoming shows the days ahead, away dates sit here", async ({ pa
   await tab(page, "Schedule");
   await expect(page.getByRole("tab", { name: "Upcoming" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Auto-booking is on")).toBeVisible();
-  await expect(page.getByText(/^\d\d:\d\d · /).first()).toBeVisible();
-  await expect(page.locator(".row.up", { hasText: "Gym closed" }).first()).toContainText(/\d\d:\d\d · /); // a closed day says so and keeps the class time
+  await expect(page.getByText(/^\d\d:\d\d\s·\s/).first()).toBeVisible();
+  await expect(page.locator(".row.up", { hasText: "Gym closed" }).first()).toContainText(/\d\d:\d\d\s·\s/); // a closed day says so and keeps the class time
   await expect(page.getByRole("button", { name: /Set away dates|Edit away dates/ })).toBeVisible();
   await page.getByRole("tab", { name: "Every week" }).tap();
   await expect(page.getByText("Your weekly classes (3)")).toBeVisible();

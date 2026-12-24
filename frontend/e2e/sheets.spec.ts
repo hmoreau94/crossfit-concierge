@@ -37,8 +37,8 @@ test.describe("Away dates", () => {
     await last.fill("2026-12-22");
     await expect(page.getByRole("dialog").getByRole("status")).toContainText("Tue 22 Dec only · 1 day");
     await last.fill("2026-12-27");
-    await expect(page.getByRole("dialog").getByRole("status")).toContainText("Tue 22 Dec to Sun 27 Dec · 6 days");
-    await expect(page.getByRole("dialog").getByRole("status")).toContainText("Both days are included. Booking starts again Mon 28 Dec");
+    await expect(page.getByRole("dialog").getByRole("status")).toContainText("Tue 22 Dec to Sun 27 Dec");
+    await expect(page.getByRole("dialog").getByRole("status")).toContainText("6 days, both included. Booking starts again Mon 28 Dec");
     await first.fill("2026-12-30");  // after the last day: the period becomes that one day, never an impossible range
     await expect(last).toHaveValue("2026-12-30");
     const [a, b] = [await first.boundingBox(), await last.boundingBox()];

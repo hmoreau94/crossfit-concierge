@@ -129,8 +129,8 @@
       {#if problem}<div class="err">{problem}</div>
       {:else if ok}
         <div class="hint"><div>
-          <b>{n === 1 ? `${fmtDay(from, yr)} only · 1 day` : `${fmtDay(from, yr)} to ${fmtDay(to, yr)} · ${n}\u00a0days`}</b>
-          <p>{n === 1 ? "That day is included." : "Both days are included."} Booking starts again {fmtDay(addDays(to, 1), yr)}.</p>
+          <b>{n === 1 ? `${fmtDay(from, yr)} only · 1 day` : `${fmtDay(from, yr)} to ${fmtDay(to, yr)}`}</b>
+          <p>{n === 1 ? "That day is included." : `${n} days, both included.`} Booking starts again {fmtDay(addDays(to, 1), yr)}.</p>
         </div></div>
       {:else}<div class="s" style="margin-top:10px">Pick your last day away.</div>{/if}
     </div>

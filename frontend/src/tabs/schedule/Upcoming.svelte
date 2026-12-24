@@ -47,7 +47,7 @@
         {const [tone, glyph, txt] = $derived(PILL[e.status] ?? ["skip", "", e.status])}
         <div class="row up">
           <div class="date"><small>{DAY_SHORT[(parseDay(d.date).getDay() + 6) % 7]}</small><strong>{dayNum(d.date)}</strong></div>
-          <div class="grow"><div class="t">{e.time} · {label(e)}</div>{#if e.note && e.status !== "closed"}<div class="s">{e.note}</div>{/if}</div>
+          <div class="grow"><div class="t">{e.time}{"\u00a0·\u00a0"}{label(e)}</div>{#if e.note && !["closed", "paused"].includes(e.status)}<div class="s">{e.note}</div>{/if}</div>
           <span class="pill {tone}"><span aria-hidden="true">{glyph}</span>{txt}</span>
         </div>
       {/each}{/each}

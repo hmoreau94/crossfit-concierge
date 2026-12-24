@@ -71,7 +71,7 @@
     {#if admin}
       <div class="card">
         {#each admin.users as u}
-          <div class="row"><div class="grow"><div class="t">{u.name}{u.is_admin ? " (admin)" : ""}</div><div class="s">{u.email} <span style="white-space:nowrap">· {u.has_deciplus ? "connected" : "no Deciplus yet"}</span></div></div>
+          <div class="row"><div class="grow"><div class="t">{u.name}{u.is_admin ? " (admin)" : ""}</div><div class="s">{u.email}</div><div class="s">{u.has_deciplus ? "Connected" : "No Deciplus yet"}</div></div>
             {#if u.id !== app.me?.id}<button class="btn g sm" onclick={() => remove(u.id, u.name)}>Remove</button>{/if}</div>
         {/each}
         {#each admin.invites as i}
