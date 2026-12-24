@@ -1,4 +1,5 @@
 """Sign-in, invites, the user's own Deciplus login, and the admin's user list."""
+import logging
 import re
 import sqlite3
 
@@ -10,6 +11,7 @@ from .deciplus import DeciplusAuthError, DeciplusError, DeciplusRateLimited
 from .errors import ApiError
 from .routes_rules import admin_user, current_user, svc
 
+log = logging.getLogger("concierge.auth")
 router = APIRouter(prefix="/api")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -186,10 +188,14 @@ def set_deciplus(body: DeciplusIn, s=Depends(svc), user=Depends(current_user)):
     try:
         s.verify_login(body.email, body.password)
     except DeciplusAuthError:
+        # Phones tend to fill in the password saved for this app instead of the Deciplus one: say so when that is what happened.
+        same = auth.verify_password(body.password, user["password_hash"])
+        log.warning("user %s: Deciplus login refused; password typed is this app's own: %s", user["id"], "yes" if same else "no")
         raise ApiError(422, "deciplus_refused", "Deciplus refused this login", "Check your email and password on the Deciplus site, then try again.", "password")
     except DeciplusRateLimited:
         raise ApiError(503, "retry", "Deciplus is busy", "Wait a minute and try again.")
-    except DeciplusError:
+    except DeciplusError as e:
+        log.warning("user %s: Deciplus login could not be checked: %s", user["id"], e)
         raise ApiError(503, "retry", "Can’t reach Deciplus", "Try again in a few minutes.")
     store.set_deciplus(s.db, user["id"], body.email, s.box.encrypt(body.password))
     from . import sync
