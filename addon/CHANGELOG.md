@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.3
+
+- Better: when you're away, the app says it once per screen, on one short line with an Edit button.
+- Better: on iPhone, the tab bar sits closer to the bottom of the screen.
+- Better: tidier spacing on every screen, and fewer labels cut over two lines.
+- Fix: workouts with reps per side ("5 L/5 R") now read correctly.
+- Fix: the Schedule help opens at its start, and the setup screens are no longer cut off on small phones.
+- Fix: without a connection, Schedule no longer says "Updated just now" about older data.
+
 ## 0.6.2
 
 - Fix: the app now opens without a connection, on the schedule and workouts saved on your phone. It tells you when you're offline, and changes wait until you're back.
