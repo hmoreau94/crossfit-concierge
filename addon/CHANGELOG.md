@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2
+
+- Fix: the app now opens without a connection, on the schedule and workouts saved on your phone. It tells you when you're offline, and changes wait until you're back.
+- Fix: no more blank screen the first time you open the app after an update. It can happen one last time with this one: close the app and open it again.
+- Fix: "Update available" now shows up when there is a new version.
+- Fix: when your session ends, your schedule is removed from the phone, as it is when you sign out.
+
 ## 0.6.1
 
 - Better: on the WOD tab, days when the gym is closed now show the workout the gym posted, under a "Gym closed" note. You can see the whole week, even if you can't train that day.
