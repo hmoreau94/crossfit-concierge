@@ -23,8 +23,8 @@
     try {
       const me = code ? await api.accept(code, { name, password, email: invite?.email ? undefined : email }) : await api.login(email, password);
       history.replaceState(null, "", location.pathname);
+      await clearData();  // before anything loads: never show the previous account's cached answers
       app.me = me;
-      await clearData();  // never show the previous account's cached answers
       await app.loadAll();
     } catch (x) {
       err = x instanceof ApiError ? x : null;

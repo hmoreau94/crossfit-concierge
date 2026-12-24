@@ -18,11 +18,14 @@ if (container && import.meta.env.PROD) {
         if (sw.state === "installed" && container.controller) app.updateReady = true;
       });
     if (reg.waiting && container.controller) app.updateReady = true;
+    watch(reg.installing);  // already downloading before this ran
     reg.addEventListener("updatefound", () => watch(reg.installing));
   }).catch(() => {});
 
   let reloading = false;
+  let controlled = !!container.controller;
   container.addEventListener("controllerchange", () => {
+    if (!controlled) { controlled = true; return; }  // first install, not an update: don't reload under someone typing
     if (reloading) return;
     reloading = true;
     location.reload();

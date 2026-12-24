@@ -43,7 +43,8 @@
   async function forget() {
     if (!confirm("Forget your Deciplus login? Your weekly classes stay, but nothing is booked until you connect again.")) return;
     await app.guard(api.forgetDeciplus);
-    app.me = (await api.session()) as typeof app.me;
+    const s = await app.guard(api.session);
+    if (s?.authenticated) app.me = s;
     await app.loadAll();
   }
   async function pw(e: Event) {

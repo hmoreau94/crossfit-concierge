@@ -1,5 +1,5 @@
 // Small shared state: the data each tab shows, loaded once and refreshed after changes.
-import { api, ApiError } from "./api";
+import { api, ApiError, net } from "./api";
 import { clearData, sw } from "./sw";
 import { isoToday, mondayOf } from "./format";
 import type { Health, Me, Pause, Rule, Timetable, Week, WodDay } from "./types";
@@ -18,7 +18,16 @@ class Store {
   /** A day the WOD tab should open on (set by Today's "Tomorrow and the week"). */
   wodOpenOn: string | null = null;
   /** undefined: not asked yet. null: signed out. */
-  me = $state<Me | null | undefined>(undefined);
+  private user = $state<Me | null | undefined>(undefined);
+  get me() { return this.user; }
+  /** Remembered on this phone, so the saved schedule can open without a connection. */
+  set me(m: Me | null | undefined) {
+    this.user = m;
+    if (m) localStorage.setItem("me", JSON.stringify(m));
+    else localStorage.removeItem("me");
+  }
+  /** Goes up when a session ends: answers asked for before that are dropped. */
+  private epoch = 0;
   rules = $state<Rule[]>([]);
   pause = $state<Pause>({ state: "none", from: null, to: null });
   week = $state<Week | null>(null);
@@ -47,6 +56,10 @@ class Store {
   private setup = $state(localStorage.getItem("setup") === "1");
   hintsSeen = $state<string[]>(JSON.parse(localStorage.getItem("hints") ?? "[]"));
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    net.report = (offline) => (this.offline = offline);
+  }
 
   toast(text: string) {
     this.toastText = text;
@@ -113,16 +126,13 @@ class Store {
     return Promise.all([...weeks].map((w) => this.loadWod(w, recheck)));
   }
 
-  /** Run a request; on failure show the plain-language message and track offline state. */
+  /** Run a request; on failure show the plain-language message. */
   async guard<T>(fn: () => Promise<T>): Promise<T | undefined> {
     try {
-      const out = await fn();
-      this.offline = false;
-      return out;
+      return await fn();
     } catch (e) {
       if (e instanceof ApiError) {
-        if (e.offline) this.offline = true;
-        if (e.status === 401 && this.me) { this.me = null; this.resetUi(); return undefined; }  // session ended: back to sign-in
+        if (e.status === 401 && this.me) { await this.endSession(); return undefined; }  // session ended: back to sign-in
         this.toast(e.title + ". " + e.message);
       }
       return undefined;
@@ -132,38 +142,53 @@ class Store {
   async start() {
     try {
       const s = await api.session();
-      this.me = s.authenticated ? s : null;
+      if (s.authenticated) this.me = s;
+      else await this.endSession();
     } catch {
-      this.offline = true; // keep the cached app usable; the session is checked again when we are back
-      this.me = undefined;
+      this.offline = true;
+      const last = localStorage.getItem("me");  // open the saved copy; the first answer from the server checks the session again
+      if (last) this.me = JSON.parse(last);
     }
     if (this.me) await this.loadAll();
     else this.loading = false;
   }
 
-  /** Forget everything that belongs to the last user (a phone can be shared). */
+  /** Refresh when the phone is back online or the app is opened again. Nothing to do on the sign-in screen. */
+  async resume() {
+    if (this.me) await this.loadAll();
+    else if (this.me === undefined) await this.start();
+  }
+
   /** Screen state belongs to the session: the next person starts on Today with nothing open. */
   resetUi() { this.tab = "today"; this.scheduleView = "up"; this.awayOpen = false; this.openPicker = false; }
+
+  /** Forget everything that belongs to the last user, however the session ended (a phone can be shared). */
+  private async endSession() {
+    this.epoch++;
+    this.me = null;
+    this.rules = []; this.week = null; this.health = null; this.timetable = null; this.wodWeeks = {};
+    this.wodFloor = this.wodCount; this.wodApplied.clear(); this.wodBusy.clear(); this.wodShown = null;  // answers still on their way are dropped
+    this.pause = { state: "none", from: null, to: null };
+    this.resetUi();
+    await clearData();
+  }
 
   async signOut() {
     try {
       await this.guard(api.logout);
     } finally {  // even when the server call fails: the next person on this phone must not see this account's data
-      this.me = null;
-      this.rules = []; this.week = null; this.health = null; this.timetable = null; this.wodWeeks = {};
-      this.wodFloor = this.wodCount; this.wodApplied.clear(); this.wodBusy.clear(); this.wodShown = null;  // answers still on their way are dropped
-      this.pause = { state: "none", from: null, to: null };
-      this.resetUi();
-      await clearData();
+      await this.endSession();
     }
   }
 
   async loadAll(recheckWod = false) {
     this.loading = true;
+    const epoch = this.epoch;
     const wod = this.refreshWod(recheckWod);  // in the background: the tabs that show it have their own placeholder
     const [rules, pause, week, timetable, health] = await Promise.all([
       this.guard(api.rules), this.guard(api.pause), this.guard(api.week), this.guard(api.timetable), this.guard(api.health),
     ]);
+    if (epoch !== this.epoch) return void (this.loading = false);
     if (rules) this.rules = rules;
     if (pause) this.pause = pause;
     if (week) this.week = week;
@@ -182,7 +207,9 @@ class Store {
   }
 
   async reloadRules() {
+    const epoch = this.epoch;
     const [rules, week] = await Promise.all([this.guard(api.rules), this.guard(api.week)]);
+    if (epoch !== this.epoch) return;
     if (rules) this.rules = rules;
     if (week) this.week = week;
   }

@@ -92,7 +92,7 @@ input[type=date]{font:inherit;border:0;background:var(--bg);color:var(--ink);bor
 #app.auth{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + var(--sab));height:auto;min-height:100dvh}
 .auth p.s,.sheet p.s{margin:0}.auth .btn{margin-top:0}
 .auth form,form{display:flex;flex-direction:column;gap:12px}
-.card form.row{flex-direction:row;padding:8px 0 0}form.row input{flex:1;min-width:0}
+.card form.row{flex-direction:row;padding:8px 0}form.row input{flex:1;min-width:0}
 label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)}
 input{font:inherit;font-size:16px;padding:13px 14px;border-radius:14px;border:1px solid var(--line,#d8d8de);background:var(--card,#fff);color:inherit;min-height:48px}
 .err{color:var(--bad);font-size:14px}

@@ -10,13 +10,20 @@ export class ApiError extends Error {
   }
 }
 
+/** Told after every request whether the server could not be reached (a saved copy or nothing came back). Set by the store. */
+export const net = { report: (_offline: boolean) => {} };
+/** Gateway errors from the tunnel: the server is down. Keep in step with public/sw.js. */
+const unreachable = (s: number) => s === 502 || s === 504 || (s >= 520 && s <= 530);
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
   } catch {
+    net.report(true);
     throw new ApiError(0, "offline", "You’re offline", "Check your connection and try again.");
   }
+  net.report(res.headers.has("x-saved-copy") || unreachable(res.status));
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
