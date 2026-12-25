@@ -355,4 +355,14 @@ test("Today: the next class shows its date unless it is today", async ({ page })
     else await expect(card.locator(".date")).toHaveCount(0);
     await expect(card.locator(".nb-time")).toHaveCount(time ? 1 : 0);
   }
+  // Narrow phone: the name moves to its own line, never cut in the middle of a word.
+  date = "2027-01-04";
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.reload();
+  expect(await card.locator(".t").evaluate((el) => {
+    const r = document.createRange(), text = [...el.childNodes].filter((n) => n.textContent!.includes("CrossFit"))[0];
+    const at = text.textContent!.indexOf("CrossFit");
+    r.setStart(text, at); r.setEnd(text, at + 8);
+    return r.getClientRects().length;
+  })).toBe(1);
 });

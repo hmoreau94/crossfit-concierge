@@ -68,7 +68,7 @@
       <div class="date"><small>{day}</small><strong>{dayNum(next.date)}</strong><small>{month}</small></div>
     {/if}
     <div class="grow">
-      <div class="t" id="next-h">{#if !isToday}{next.e.time}{"\u00a0·\u00a0"}{/if}{label(next.e)}</div>
+      <div class="t" id="next-h">{#if !isToday}{next.e.time}{"\u00a0· "}{/if}{label(next.e)}</div>
       {#if sub}<div class="s">{sub}</div>{/if}
       {#if next.e.note && !(next.e.status === "would_waitlist" && left === 0)}<div class="s">{next.e.note}</div>{/if}
     </div>
