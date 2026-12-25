@@ -12,6 +12,7 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     ...devices["iPhone 14"],
     browserName: "chromium", // iPhone preset defaults to WebKit; Chromium is enough to catch inert/hit-target bugs
+    timezoneId: "Europe/Paris", // the gym's; CI runs in UTC
     serviceWorkers: "block",
     trace: "retain-on-failure",
   },
