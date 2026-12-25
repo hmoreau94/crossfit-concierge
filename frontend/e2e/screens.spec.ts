@@ -332,3 +332,27 @@ test("installed on iOS with a short viewport, the tab bar sits at the bottom of 
   await expect(nav(page)).toBeVisible();
   expect(await gap()).toBe(6);
 });
+
+test("Today: the next class shows its date unless it is today", async ({ page }) => {
+  let date = "";
+  await page.route("**/api/week", async (r) => {
+    const res = await r.fetch();
+    const week = await res.json();
+    const e = week.days.flatMap((d: { entries: object[] }) => d.entries)[0];
+    await r.fulfill({ response: res, json: { ...week, days: [{ ...week.days[0], date, entries: [{ ...e, time: "18:30", name: "CrossFit", status: "would_book", note: null, capacity: 14, booked: 0 }] }] } });
+  });
+  const card = page.locator(".nextbar");
+  for (const [day, block, time, sub] of [
+    ["2027-01-04", "Mon4Jan", null, "14/14 spots"],
+    ["2026-12-23", "Wed23Dec", null, "Tomorrow · 14/14 spots"],
+    ["2026-12-22", null, "18:30", "In 9 h 30 · 14/14 spots"],
+  ]) {
+    date = day!;
+    await page.reload();
+    await expect(card.locator(".s")).toHaveText(sub!);
+    await expect(card.locator(".t")).toHaveText(time ? "CrossFit" : /^18:30\s·\sCrossFit$/);
+    if (block) await expect(card.locator(".date")).toHaveText(block);
+    else await expect(card.locator(".date")).toHaveCount(0);
+    await expect(card.locator(".nb-time")).toHaveCount(time ? 1 : 0);
+  }
+});

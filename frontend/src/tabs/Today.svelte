@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { app } from "../lib/state.svelte";
-  import { DAY_FULL, addDays, mondayOf, parseDay } from "../lib/format";
+  import { addDays, dayNum, fmtDay, mondayOf, parseDay } from "../lib/format";
   import Empty from "../components/Empty.svelte";
   import Skeleton from "../components/Skeleton.svelte";
   import WorkoutControls from "../components/WorkoutControls.svelte";
@@ -36,18 +36,15 @@
   );
   const next = $derived(upcoming[0]);
 
-  function dayName(at: number): string {
-    const d = new Date(at);
-    if (d.toDateString() === new Date(now).toDateString()) return "Today";
-    if (d.toDateString() === new Date(now + 864e5).toDateString()) return "Tomorrow";
-    return DAY_FULL[(d.getDay() + 6) % 7];
-  }
-  function when(at: number): string {
+  /** Short time note under the class; empty from the day after tomorrow, where the date block says it all. */
+  function when(date: string, at: number): string {
+    if (date === addDays(app.today, 1)) return "Tomorrow";
+    if (date !== app.today) return "";
     const mins = Math.round((at - now) / 60_000);
     if (mins <= 0) return "Under way";
     if (mins < 60) return "In " + mins + " min";
-    if (mins < 12 * 60 && dayName(at) === "Today") return "In " + Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0");
-    return dayName(at);
+    if (mins < 12 * 60) return "In " + Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0");
+    return "Today";
   }
   const label = (e: Entry) => e.name ?? e.type;
   const spots = (e: Entry) => (e.capacity && e.booked != null ? e.capacity - e.booked : null);
@@ -61,11 +58,18 @@
 {:else if next}
   {const [tone, txt] = $derived(LABEL[next.e.status])}
   {const left = $derived(spots(next.e))}
+  {const isToday = $derived(next.date === app.today)}
+  {const sub = $derived([when(next.date, next.at), left === null ? "" : left === 0 ? "Full" : left + "/" + next.e.capacity + " spots"].filter(Boolean).join(" · "))}
   <section class="card nextbar" aria-labelledby="next-h">
-    <div class="nb-time">{next.e.time}</div>
+    {#if isToday}
+      <div class="nb-time">{next.e.time}</div>
+    {:else}
+      {const [day, , month] = $derived(fmtDay(next.date).split(/\s/))}
+      <div class="date"><small>{day}</small><strong>{dayNum(next.date)}</strong><small>{month}</small></div>
+    {/if}
     <div class="grow">
-      <div class="t" id="next-h">{label(next.e)}</div>
-      <div class="s">{when(next.at)}{#if left !== null}{" · "}{left === 0 ? "Full" : left + "/" + next.e.capacity + " spots"}{/if}</div>
+      <div class="t" id="next-h">{#if !isToday}{next.e.time}{"\u00a0·\u00a0"}{/if}{label(next.e)}</div>
+      {#if sub}<div class="s">{sub}</div>{/if}
       {#if next.e.note && !(next.e.status === "would_waitlist" && left === 0)}<div class="s">{next.e.note}</div>{/if}
     </div>
     <span class="pill {tone}"><span aria-hidden="true">{tone === "ok" ? "✓" : "⏳"}</span>{txt}</span>

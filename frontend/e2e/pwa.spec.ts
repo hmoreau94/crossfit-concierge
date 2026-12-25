@@ -5,6 +5,9 @@ import { nav, signIn } from "./helpers";
 // The only spec that runs with the real service worker: offline use, updates, and one account's data kept from another.
 test.use({ serviceWorkers: "allow" });
 
+// Same day as the QA server (Tue 22 Dec 2026): on a day the gym is closed, the workout is folded away.
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date("2026-12-22T09:00:00+01:00")));
+
 const ready = (page: Page) => page.waitForFunction(() => !!navigator.serviceWorker.controller);
 const savedAnswers = (page: Page) => page.evaluate(async () => (await (await caches.open("data-v3")).keys()).map((r) => new URL(r.url).pathname));
 const reopen = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
