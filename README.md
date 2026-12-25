@@ -29,6 +29,7 @@ Open http://localhost:8099/docs for the API. Data lives in `./data/concierge.db`
 | `GET /api/week` | Next days, per rule: booked, would_book, waitlist, would_waitlist, skipped, closed, paused. Includes `stale` and `last_sync` |
 | `GET /api/wod`, `GET /api/wod/{day}` | Main track only, by day and level, kg conversion, cached. `warmup` is null unless an admin wrote one (`PUT /api/wod/{day}/warmup`) |
 | `GET /calendar/{token}.ics` | Per-user calendar feed; the random token is the credential. `GET /api/calendar`, `POST /api/calendar/rotate` |
+| `GET /calendar/{token}/history.json` | Past booked classes (`id`, `starts_at`, `type`, `name`), same token |
 | `GET /api/health` | Engine state: `ok`, `retrying`, `login`, `failed`, same wording as the mock-up |
 
 Errors always look like `{"error": {"code", "title", "message", "field", "state"}}`.

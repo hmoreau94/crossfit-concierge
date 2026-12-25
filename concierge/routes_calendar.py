@@ -1,5 +1,5 @@
 """Per-user calendar feed at /calendar/<random token>.ics (the token is the only credential: keep the URL private)."""
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Response
 
@@ -50,6 +50,18 @@ def feed(token: str, s=Depends(svc)):
         return Response("Not found", status_code=404, media_type="text/plain")
     body = ics.build(f"CrossFit ({user['name']})", events_for(s, user), s.now())
     return Response(body, media_type="text/calendar; charset=utf-8", headers={"Cache-Control": "private, max-age=300"})
+
+
+@router.get("/calendar/{token}/history.json")
+def history(token: str, response: Response, s=Depends(svc)):
+    """Past classes the member held a place in, oldest first. Same token as the feed. Booked, not proof of attendance."""
+    user = store.user_by_token(s.db, token)
+    if user is None:
+        raise ApiError(404, "not_found", "Not found", "This calendar link is not valid any more.")
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"classes": [{"id": b["session_id"], "starts_at": b["starts_at"], "type": b["type"], "name": b["name"]}
+                        for b in store.list_bookings(s.db, user["id"], ("booked",))
+                        if datetime.fromisoformat(b["starts_at"]) < s.now()]}
 
 
 @router.get("/api/calendar")
