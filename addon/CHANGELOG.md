@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.10
+
+- Better: when your next class is not today, the Today screen shows its day and date, like Schedule.
+
 ## 0.6.9
 
 - Better: Connect Deciplus now tells you to use the login of the gym's Deciplus site, with a link to test it first. The Deciplus phone app can have a different password.
