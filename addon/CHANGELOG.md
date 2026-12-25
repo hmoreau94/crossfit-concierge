@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.11
+
+- New: your private calendar link can now also list the past classes you had booked, for your own training log. Replace `.ics` with `/history.json` at the end of the link. Keep it private, like the calendar link.
+
 ## 0.6.10
 
 - Better: when your next class is not today, the Today screen shows its day and date, like Schedule.
